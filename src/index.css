@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-offwhite font-sans text-charcoal antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    @apply bg-beige text-walnut-900;
+  }
+  input[type='number']::-webkit-inner-spin-button {
+    opacity: 0.5;
+  }
+}
+
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+  .section {
+    @apply py-20 sm:py-24 lg:py-28;
+  }
+  .eyebrow {
+    @apply text-sm font-semibold text-walnut-600;
+  }
+  .footer-title {
+    @apply mb-5 text-xs font-bold uppercase tracking-wide text-beige;
+  }
+  .footer-link {
+    @apply text-cream-100/70 transition hover:text-beige;
+  }
+  .lb-btn {
+    @apply flex h-11 w-11 items-center justify-center rounded-full text-cream-100 transition hover:bg-cream-50/15;
+  }
+  .gallery-arrow {
+    @apply absolute top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-offwhite/90 text-walnut-800 shadow-soft backdrop-blur transition hover:bg-white;
+  }
+  .wood-lines {
+    background-image: repeating-radial-gradient(ellipse at 30% 120%, transparent 0 18px, #e8d6ba 19px 20px, transparent 21px 38px);
+  }
+  .admin-th {
+    @apply px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-charcoal-muted;
+  }
+  .admin-td {
+    @apply px-4 py-3 align-middle text-sm;
+  }
+  .editor-opt {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-walnut-200 bg-white px-3 text-sm font-semibold text-charcoal-light transition hover:border-walnut-400 hover:text-walnut-800 disabled:opacity-40;
+  }
+  .editor-opt-active {
+    @apply border-walnut-700 bg-walnut-700 text-cream-50 hover:border-walnut-700 hover:text-cream-50;
+  }
+  .icon-btn {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-lg text-charcoal-muted transition hover:bg-cream-200 hover:text-walnut-800 disabled:opacity-40;
+  }
+}
+
+.reveal {
+  animation: fadeUp 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
