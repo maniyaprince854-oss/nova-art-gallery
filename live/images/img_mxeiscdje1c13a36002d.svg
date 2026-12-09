@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" width="1800" height="1000">
+<defs>
+  <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d5236"/><stop offset="1" stop-color="#46291a"/></linearGradient>
+  <linearGradient id="woodV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d5236"/><stop offset="1" stop-color="#46291a"/></linearGradient>
+  <linearGradient id="woodDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46291a"/><stop offset="1" stop-color="#2c180d"/></linearGradient>
+  <pattern id="grain" width="260" height="56" patternUnits="userSpaceOnUse">
+    <path d="M0 8 Q65 0 130 9 T260 8 M0 22 Q70 15 130 24 T260 22 M0 38 Q60 31 130 40 T260 38 M0 50 Q80 46 130 52 T260 50" fill="none" stroke="#2c180d" stroke-width="1.5" opacity=".42"/>
+  </pattern>
+  <pattern id="grainV" width="56" height="260" patternUnits="userSpaceOnUse">
+    <path d="M8 0 Q0 65 9 130 T8 260 M24 0 Q17 70 26 130 T24 260 M40 0 Q33 60 42 130 T40 260" fill="none" stroke="#2c180d" stroke-width="1.5" opacity=".38"/>
+  </pattern>
+  <radialGradient id="bg" cx=".5" cy=".38" r=".85"><stop offset="0" stop-color="#5a4434"/><stop offset="1" stop-color="#2a1d14"/></radialGradient>
+  <radialGradient id="shadow"><stop offset="0" stop-color="#1a0f08" stop-opacity=".32"/><stop offset="1" stop-color="#1a0f08" stop-opacity="0"/></radialGradient>
+  <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs><rect width="1800" height="1000" fill="url(#bg)"/><rect y="820" width="1800" height="180" fill="#1a0f08" opacity=".06"/><g transform="translate(-20 146) scale(0.9)">
+    <ellipse cx="600" cy="765" rx="250" ry="34" fill="url(#shadow)"/>
+    <rect x="452" y="250" width="28" height="510" rx="6" fill="url(#wood)"/><rect x="452" y="250" width="28" height="510" rx="6" fill="url(#grainV)"/>
+    <rect x="720" y="250" width="28" height="510" rx="6" fill="url(#wood)"/><rect x="720" y="250" width="28" height="510" rx="6" fill="url(#grainV)"/>
+    <rect x="440" y="236" width="320" height="46" rx="12" fill="url(#wood)"/><rect x="440" y="236" width="320" height="46" rx="12" fill="url(#grain)"/>
+    <rect x="505" y="282" width="24" height="200" rx="4" fill="url(#wood)"/><rect x="505" y="282" width="24" height="200" rx="4" fill="url(#grainV)"/><rect x="560" y="282" width="24" height="200" rx="4" fill="url(#wood)"/><rect x="560" y="282" width="24" height="200" rx="4" fill="url(#grainV)"/><rect x="615" y="282" width="24" height="200" rx="4" fill="url(#wood)"/><rect x="615" y="282" width="24" height="200" rx="4" fill="url(#grainV)"/><rect x="670" y="282" width="24" height="200" rx="4" fill="url(#wood)"/><rect x="670" y="282" width="24" height="200" rx="4" fill="url(#grainV)"/>
+    <rect x="470" y="400" width="260" height="16" rx="4" fill="url(#wood)"/><rect x="470" y="400" width="260" height="16" rx="4" fill="url(#grain)"/>
+    <rect x="410" y="482" width="380" height="54" rx="12" fill="url(#wood)"/><rect x="410" y="482" width="380" height="54" rx="12" fill="url(#grain)"/>
+    <rect x="410" y="520" width="380" height="16" rx="6" fill="#1a0f08" opacity="0.22"/>
+    <rect x="426" y="536" width="30" height="224" rx="6" fill="url(#wood)"/><rect x="426" y="536" width="30" height="224" rx="6" fill="url(#grainV)"/>
+    <rect x="744" y="536" width="30" height="224" rx="6" fill="url(#wood)"/><rect x="744" y="536" width="30" height="224" rx="6" fill="url(#grainV)"/>
+    <rect x="456" y="660" width="288" height="14" rx="4" fill="url(#wood)"/><rect x="456" y="660" width="288" height="14" rx="4" fill="url(#grain)"/>
+    <rect x="410" y="482" width="380" height="14" rx="8" fill="url(#sheen)"/></g><g transform="translate(360 70) scale(1)">
+    <ellipse cx="600" cy="765" rx="360" ry="34" fill="url(#shadow)"/>
+    <polygon points="380,560 405,560 396,756 384,756" fill="url(#wood)"/><polygon points="380,560 405,560 396,756 384,756" fill="url(#grainV)"/>
+    <polygon points="795,560 820,560 816,756 804,756" fill="url(#wood)"/><polygon points="795,560 820,560 816,756 804,756" fill="url(#grainV)"/>
+    <rect x="370" y="672" width="460" height="18" rx="5" fill="url(#wood)"/><rect x="370" y="672" width="460" height="18" rx="5" fill="url(#grain)"/>
+    <rect x="370" y="684" width="460" height="6" rx="3" fill="#1a0f08" opacity="0.25"/>
+    <polygon points="315,560 346,560 338,762 322,762" fill="url(#wood)"/><polygon points="315,560 346,560 338,762 322,762" fill="url(#grainV)"/>
+    <polygon points="854,560 885,560 878,762 862,762" fill="url(#wood)"/><polygon points="854,560 885,560 878,762 862,762" fill="url(#grainV)"/>
+    <polygon points="330,476 870,476 912,520 288,520" fill="url(#wood)"/><polygon points="330,476 870,476 912,520 288,520" fill="url(#grain)"/>
+    <polygon points="330,476 870,476 912,520 288,520" fill="url(#sheen)"/>
+    <rect x="288" y="520" width="624" height="42" rx="6" fill="url(#woodDark)"/><rect x="288" y="520" width="624" height="42" rx="6" fill="url(#grain)"/>
+    <rect x="300" y="558" width="600" height="8" rx="3" fill="#1a0f08" opacity="0.2"/></g><g transform="translate(632 231.2) scale(0.38)">
+    <ellipse cx="600" cy="765" rx="150" ry="34" fill="url(#shadow)"/>
+    <path d="M555 250 C525 300 530 340 548 384 C455 460 440 620 498 760 L702 760 C760 620 745 460 652 384 C670 340 675 300 645 250 Z" fill="url(#wood)"/><path d="M555 250 C525 300 530 340 548 384 C455 460 440 620 498 760 L702 760 C760 620 745 460 652 384 C670 340 675 300 645 250 Z" fill="url(#grainV)"/>
+    <path d="M520 470 Q600 450 680 470 M490 560 Q600 538 710 560 M492 650 Q600 628 708 650" fill="none" stroke="#1a0f08" stroke-opacity=".28" stroke-width="5"/>
+    <circle cx="520" cy="604" r="7" fill="#1a0f08" opacity=".22"/><circle cx="560" cy="604" r="7" fill="#1a0f08" opacity=".22"/><circle cx="600" cy="604" r="7" fill="#1a0f08" opacity=".22"/><circle cx="640" cy="604" r="7" fill="#1a0f08" opacity=".22"/><circle cx="680" cy="604" r="7" fill="#1a0f08" opacity=".22"/>
+    <ellipse cx="600" cy="250" rx="46" ry="13" fill="url(#woodDark)"/>
+    <ellipse cx="600" cy="250" rx="30" ry="7" fill="#1a0f08" opacity=".5"/>
+    <path d="M560 400 C510 470 500 600 530 740" stroke="#fff" stroke-opacity=".16" stroke-width="18" fill="none" stroke-linecap="round"/></g><g transform="translate(900 292) scale(0.3)">
+    <ellipse cx="600" cy="762" rx="270" ry="30" fill="url(#shadow)"/>
+    <ellipse cx="600" cy="740" rx="120" ry="20" fill="url(#woodDark)"/><ellipse cx="600" cy="740" rx="120" ry="20" fill="url(#grain)"/>
+    <path d="M310 520 Q318 728 600 744 Q882 728 890 520 Z" fill="url(#wood)"/><path d="M310 520 Q318 728 600 744 Q882 728 890 520 Z" fill="url(#grain)"/>
+    <path d="M330 560 Q360 690 520 724" stroke="#fff" stroke-opacity=".15" stroke-width="20" fill="none" stroke-linecap="round"/>
+    <ellipse cx="600" cy="520" rx="290" ry="74" fill="url(#wood)"/><ellipse cx="600" cy="520" rx="290" ry="74" fill="url(#grain)"/>
+    <ellipse cx="600" cy="524" rx="262" ry="60" fill="url(#woodDark)"/>
+    <ellipse cx="600" cy="524" rx="262" ry="60" fill="url(#grain)"/>
+    <circle cx="520" cy="520" r="30" fill="#c43c2f"/><circle cx="586" cy="508" r="32" fill="#e0a43a"/><circle cx="656" cy="522" r="30" fill="#7a9a3f"/>
+    <circle cx="510" cy="510" r="7" fill="#fff" opacity=".3"/><circle cx="576" cy="496" r="7" fill="#fff" opacity=".3"/></g><g transform="translate(950 260) scale(0.75)">
+    <ellipse cx="600" cy="765" rx="220" ry="34" fill="url(#shadow)"/>
+    <polygon points="500,470 528,470 470,758 444,758" fill="url(#wood)"/><polygon points="500,470 528,470 470,758 444,758" fill="url(#grainV)"/>
+    <polygon points="672,470 700,470 756,758 730,758" fill="url(#wood)"/><polygon points="672,470 700,470 756,758 730,758" fill="url(#grainV)"/>
+    <polygon points="580,470 620,470 618,764 582,764" fill="url(#wood)"/><polygon points="580,470 620,470 618,764 582,764" fill="url(#grainV)"/>
+    <rect x="478" y="636" width="244" height="16" rx="6" fill="url(#wood)"/><rect x="478" y="636" width="244" height="16" rx="6" fill="url(#grain)"/>
+    <rect x="452" y="418" width="296" height="40" rx="8" fill="url(#woodDark)"/><rect x="452" y="418" width="296" height="40" rx="8" fill="url(#grain)"/>
+    <ellipse cx="600" cy="418" rx="148" ry="40" fill="url(#wood)"/><ellipse cx="600" cy="418" rx="148" ry="40" fill="url(#grain)"/>
+    <ellipse cx="600" cy="412" rx="110" ry="24" fill="url(#sheen)"/></g></svg>
