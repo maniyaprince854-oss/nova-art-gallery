@@ -108,15 +108,15 @@ export default function ProductCard({ product, view = 'grid', className }) {
           <ArrowUpRight className="h-5 w-5" />
         </span>
       </Link>
-      <div className="flex flex-1 flex-col pt-4">
+      <div className="flex flex-1 flex-col pt-2.5 sm:pt-4">
         <div className="flex flex-col gap-0.5 text-[10px] font-semibold uppercase tracking-wide sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:text-[11px] sm:tracking-wide">
           <span className="truncate text-walnut-500">{category?.name || 'Uncategorised'}</span>
           <span className="shrink-0 font-mono tracking-wider text-charcoal-muted">{product.sku}</span>
         </div>
         <Link to={href}>
-          <h3 className="mt-1.5 font-display text-lg font-semibold leading-snug text-charcoal transition-colors group-hover:text-walnut-700 sm:text-[22px]">{product.name}</h3>
+          <h3 className="mt-1 line-clamp-2 font-display text-[15px] font-semibold capitalize leading-snug text-charcoal transition-colors group-hover:text-walnut-700 sm:mt-1.5 sm:text-[22px]">{product.name}</h3>
         </Link>
-        <div className="pt-3">
+        <div className="pt-2 sm:pt-3">
           <Link to={href} aria-label={`${product.name} — view details`} className="block transition hover:opacity-90">
             <PriceMoq price={price} bulkFrom={bulkFrom} moq={product.moq} listings={listings} currency={settings.currency} />
           </Link>

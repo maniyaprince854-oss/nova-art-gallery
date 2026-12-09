@@ -55,7 +55,7 @@ export default function Header() {
         scrolled ? 'border-walnut-100 bg-offwhite/90 shadow-soft backdrop-blur-md' : 'border-transparent bg-offwhite',
       )}
     >
-      <div className="container-x flex h-20 items-center justify-between gap-6">
+      <div className="container-x flex h-16 items-center justify-between gap-4 sm:h-20 sm:gap-6">
         <Logo />
 
         <nav className="hidden items-center gap-8 lg:flex" aria-label="Main">

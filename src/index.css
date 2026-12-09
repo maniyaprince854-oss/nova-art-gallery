@@ -41,6 +41,8 @@
   .gallery-arrow {
     @apply absolute top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-offwhite/90 text-walnut-800 shadow-soft backdrop-blur transition hover:bg-white;
   }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
   .wood-lines {
     background-image: repeating-radial-gradient(ellipse at 30% 120%, transparent 0 18px, #e8d6ba 19px 20px, transparent 21px 38px);
   }

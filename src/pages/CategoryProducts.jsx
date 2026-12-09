@@ -20,7 +20,7 @@ const SORTS = {
   za: { label: 'Name: Z → A', fn: (a, b) => b.name.localeCompare(a.name) },
 };
 const VIEW_KEY = 'wc_view_mode';
-const readView = () => { try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } };
+const readView = () => { try { return localStorage.getItem(VIEW_KEY) === 'list' && !window.matchMedia('(max-width: 639px)').matches ? 'list' : 'grid'; } catch { return 'grid'; } };
 const selectCls = 'h-12 cursor-pointer rounded-full border border-walnut-200 bg-white px-4 text-sm text-charcoal focus:border-walnut-400 focus:outline-none focus:ring-2 focus:ring-walnut-200';
 
 export default function CategoryProducts() {
@@ -67,23 +67,23 @@ export default function CategoryProducts() {
       <section className="relative isolate overflow-hidden bg-walnut-900">
         <StoredImage key={category.id} id={category.imageId} alt="" className="absolute inset-0 -z-10 h-full w-full" imgClassName="animate-[fadeIn_.8s_ease_both]" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-walnut-900/90 via-walnut-900/60 to-walnut-900/10" />
-        <div className="container-x py-12 sm:py-16 lg:py-20">
+        <div className="container-x py-6 sm:py-16 lg:py-20">
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-cream-100/70">
             <Link to="/" className="hover:text-cream-50">Collections</Link>
             <ChevronRight className="h-3.5 w-3.5" />
             <span className="text-beige-light">{category.name}</span>
           </nav>
-          <h1 key={category.id} className="reveal mt-4 max-w-2xl font-display text-4xl font-semibold leading-[1.05] text-cream-50 sm:text-6xl">{category.name}</h1>
-          {category.description && <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-cream-100/80">{category.description}</p>}
-          <p className="mt-6 inline-flex rounded-full bg-offwhite/15 px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-cream-50 backdrop-blur">
+          <h1 key={category.id} className="reveal mt-2 max-w-2xl font-display text-[32px] font-semibold capitalize leading-[1.05] text-cream-50 sm:mt-4 sm:text-6xl">{category.name}</h1>
+          {category.description && <p className="mt-2 line-clamp-2 max-w-xl text-sm leading-relaxed text-cream-100/80 sm:mt-4 sm:line-clamp-none sm:text-[15px]">{category.description}</p>}
+          <p className="mt-3 inline-flex rounded-full bg-offwhite/15 px-3 py-1 sm:mt-6 sm:px-4 sm:py-1.5 text-xs font-bold uppercase tracking-wide text-cream-50 backdrop-blur">
             {inCategory.length} {inCategory.length === 1 ? 'Product' : 'Products'}
           </p>
         </div>
       </section>
 
       {/* Category switcher */}
-      <div className="sticky top-20 z-30 border-b border-walnut-100 bg-offwhite/90 backdrop-blur-md">
-        <nav aria-label="Collections" className="container-x flex gap-2 overflow-x-auto py-3">
+      <div className="sticky top-16 z-30 border-b sm:top-20 border-walnut-100 bg-offwhite/90 backdrop-blur-md">
+        <nav aria-label="Collections" className="container-x no-scrollbar flex gap-2 overflow-x-auto py-2 sm:py-3">
           {activeCategories.map((c) => (
             <CategoryChip key={c.id} category={c} to={`/category/${c.slug}`} imageId={c.imageId} active={c.id === category.id} />
           ))}
@@ -91,9 +91,9 @@ export default function CategoryProducts() {
         </nav>
       </div>
 
-      <section className="container-x py-10">
+      <section className="container-x py-4 sm:py-10">
         {/* Toolbar */}
-        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+        <div className="flex flex-col gap-2 sm:gap-3 md:flex-row md:items-center">
           <SearchBar value={q} onChange={setQ} placeholder={`Search in ${category.name}…`} className="flex-1" />
           <div className="flex gap-2">
             {woods.length > 1 && (
@@ -105,7 +105,7 @@ export default function CategoryProducts() {
             <select aria-label="Sort products" value={sort} onChange={(e) => setSort(e.target.value)} className={cx(selectCls, 'min-w-0 flex-1 md:w-44')}>
               {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
             </select>
-            <div className="flex shrink-0 rounded-full border border-walnut-200 bg-white p-1" role="group" aria-label="View mode">
+            <div className="hidden shrink-0 rounded-full border border-walnut-200 bg-white p-1 sm:flex" role="group" aria-label="View mode">
               {[['grid', LayoutGrid], ['list', List]].map(([v, Icon]) => (
                 <button key={v} onClick={() => changeView(v)} aria-label={`${v} view`} aria-pressed={view === v}
                   className={cx('flex h-10 w-10 items-center justify-center rounded-full transition', view === v ? 'bg-walnut-700 text-cream-50' : 'text-charcoal-muted hover:text-walnut-700')}>
@@ -116,7 +116,7 @@ export default function CategoryProducts() {
           </div>
         </div>
 
-        <p className="mt-5 border-b border-walnut-100 pb-4 text-sm text-charcoal-muted">
+        <p className="mt-3 border-b border-walnut-100 pb-3 text-sm text-charcoal-muted sm:mt-5 sm:pb-4">
           Showing <strong className="text-charcoal">{shown.length}</strong> of <strong className="text-charcoal">{results.length}</strong> products
         </p>
 
@@ -129,7 +129,7 @@ export default function CategoryProducts() {
             action={inCategory.length ? <Button variant="outline" onClick={() => { setQ(''); setWood(''); }}>Clear search</Button> : <Button to="/">Browse other collections</Button>}
           />
         ) : view === 'grid' ? (
-          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:mt-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
+          <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-7 sm:mt-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
             {shown.map((p, i) => (
               <div key={p.id} className="reveal" style={{ animationDelay: `${(i % pageSize) * 50}ms` }}>
                 <ProductCard product={p} />

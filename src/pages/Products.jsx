@@ -20,7 +20,7 @@ const SORTS = {
 
 const VIEW_KEY = 'wc_view_mode';
 const readView = () => {
-  try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
+  try { return localStorage.getItem(VIEW_KEY) === 'list' && !window.matchMedia('(max-width: 639px)').matches ? 'list' : 'grid'; } catch { return 'grid'; }
 };
 
 const selectCls = 'h-11 w-full cursor-pointer rounded-full border border-walnut-200 bg-white px-4 text-sm text-charcoal focus:border-walnut-400 focus:outline-none focus:ring-2 focus:ring-walnut-200';
@@ -90,20 +90,21 @@ export default function Products() {
         crumbs={activeCategory ? [{ label: 'Products', to: '/products' }, { label: activeCategory.name }] : [{ label: 'Products' }]}
       />
 
-      <section className="container-x py-10 sm:py-12">
+      <section className="container-x py-4 sm:py-12">
         {/* Toolbar */}
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <SearchBar value={q} onChange={(v) => setParam('q', v)} className="flex-1" />
+        <div className="flex items-center gap-2 sm:gap-3">
+          <SearchBar value={q} onChange={(v) => setParam('q', v)} className="min-w-0 flex-1" />
           <div className="flex gap-2">
             <button
               onClick={() => setFiltersOpen((o) => !o)}
-              className="inline-flex h-12 items-center gap-2 rounded-full border border-walnut-200 bg-white px-5 text-sm font-semibold text-charcoal-light lg:hidden"
+              aria-label="Filters"
+              className="inline-flex h-12 items-center gap-2 rounded-full border border-walnut-200 bg-white px-4 text-sm sm:px-5 font-semibold text-charcoal-light lg:hidden"
               aria-expanded={filtersOpen}
             >
-              <SlidersHorizontal className="h-4 w-4" /> Filters
+              <SlidersHorizontal className="h-4 w-4" /> <span className="hidden sm:inline">Filters</span>
               {activeFilterCount > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-walnut-700 px-1.5 text-[11px] text-cream-50">{activeFilterCount}</span>}
             </button>
-            <div className="ml-auto flex rounded-full border border-walnut-200 bg-white p-1" role="group" aria-label="View mode">
+            <div className="ml-auto hidden rounded-full border border-walnut-200 bg-white p-1 sm:flex" role="group" aria-label="View mode">
               {[['grid', LayoutGrid], ['list', List]].map(([v, Icon]) => (
                 <button
                   key={v}
@@ -158,7 +159,7 @@ export default function Products() {
             action={activeFilterCount > 0 && <Button variant="outline" onClick={clearAll}>Clear all filters</Button>}
           />
         ) : view === 'grid' ? (
-          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:mt-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
+          <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-7 sm:mt-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
             {shown.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
         ) : (
