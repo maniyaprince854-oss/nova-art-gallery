@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const OWNER = process.env.GH_OWNER || 'maniyaprince854-oss';
 const REPO = process.env.GH_REPO || 'nova-art-gallery';
@@ -18,7 +19,7 @@ if (!token) {
   process.exit(1);
 }
 
-const root = path.dirname(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')));
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const dist = path.join(root, 'dist');
 const remote = `https://x-access-token:${token}@github.com/${OWNER}/${REPO}.git`;
 const hide = (s) => String(s).split(token).join('***');

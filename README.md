@@ -14,7 +14,18 @@ npm run dev
 - Public website: http://localhost:5180/
 - Admin panel: http://localhost:5180/admin
 
-The first time the app opens, it fills the catalogue with **5 sample categories and 12 sample products**. They use real photographs from `public/sample-photos/`, which are freely licensed (CC0, CC BY or public domain, from Openverse and Wikimedia Commons). Author and license details for each photo are in `public/sample-photos/credits.json`. If a photo is missing, generated SVG artwork is used instead. To restore the sample data at any time, use **Admin → Settings → Reset demo data**.
+## Live website (GitHub Pages)
+
+- Live site: https://maniyaprince854-oss.github.io/nova-art-gallery/
+- Admin on the live site: https://maniyaprince854-oss.github.io/nova-art-gallery/admin
+
+**Publishing catalogue changes:** edit in the admin panel, then open **Admin → Publish Website** and press **Publish to website**. This commits `live/catalogue.json` and the photos in `live/images/` to the `gh-pages` branch through the GitHub API. Only new photos are uploaded. About a minute later, every visitor loads the new catalogue. The GitHub token is pasted once on that page and is stored only in that browser.
+
+**Deploying code changes:** run `GH_TOKEN=<token> npm run deploy`. It builds the site and pushes it to `gh-pages` without touching `live/`.
+
+When the app starts, it loads the newest published catalogue, unless the browser has unpublished admin edits. Those edits are never overwritten automatically.
+
+The first time the app opens with nothing published, it fills the catalogue with **5 sample categories and 12 sample products**. They use real photographs from `public/sample-photos/`, which are freely licensed (CC0, CC BY or public domain, from Openverse and Wikimedia Commons). Author and license details for each photo are in `public/sample-photos/credits.json`. If a photo is missing, generated SVG artwork is used instead. To restore the sample data at any time, use **Admin → Settings → Reset demo data**.
 
 ## Features
 
