@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { UploadCloud, CheckCircle2, AlertTriangle, ExternalLink, KeyRound, Download, Eye, EyeOff } from 'lucide-react';
+import { UploadCloud, CheckCircle2, AlertTriangle, ExternalLink, KeyRound, Download, Link2 } from 'lucide-react';
 import { useCatalogue } from '../context/CatalogueContext';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { usePageTitle } from '../hooks/useDocumentMeta';
 import Button from '../components/ui/Button';
 import { Card, Field, Input } from '../components/ui/Form';
-import { loadPublishConfig, savePublishConfig, liveSiteUrl, lastPublishedAt } from '../storage/livePublish';
+import { loadPublishConfig, savePublishConfig, liveSiteUrl, lastPublishedAt, tokenProblem, maskToken } from '../storage/livePublish';
+import TokenDialog, { usePublishWithToken } from './components/TokenDialog';
 import { cx } from '../utils/helpers';
 
 const when = (iso) =>
@@ -18,7 +19,10 @@ export default function Publish() {
   const toast = useToast();
   const confirm = useConfirm();
   const [config, setConfig] = useState(loadPublishConfig);
-  const [showToken, setShowToken] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const [startPublish, tokenDialog] = usePublishWithToken(publish);
+  const tokenIssue = tokenProblem(config.token);
+  const refreshConfig = () => setConfig(loadPublishConfig());
   const [busy, setBusy] = useState('');
   const running = publishStatus.state === 'publishing' || publishStatus.state === 'waiting';
   const progress = running ? publishStatus.message : '';
@@ -29,10 +33,6 @@ export default function Publish() {
   const newerOnline = liveState?.state === 'kept-local';
 
   const doPublish = async () => {
-    if (!config.token) {
-      toast.error('Paste your GitHub access token first.');
-      return;
-    }
     if (newerOnline) {
       const ok = await confirm({
         title: 'Replace the newer online version?',
@@ -42,11 +42,11 @@ export default function Publish() {
       });
       if (!ok) return;
     }
-    savePublishConfig(config);
     setBusy('publish');
     try {
-      await publish();
-      toast.success('Published! Visitors see it within a few seconds.');
+      const r = await startPublish();
+      refreshConfig();
+      if (r) toast.success('Published! Visitors see it within a few seconds.');
     } catch (e) {
       toast.error(e.message || 'Publishing failed');
     } finally {
@@ -77,6 +77,7 @@ export default function Publish() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      {tokenDialog}
       <section
         className={cx(
           'rounded-2xl border p-5 shadow-soft sm:p-6',
@@ -128,33 +129,36 @@ export default function Publish() {
 
       <Card title="GitHub connection" description="The website is hosted free on GitHub Pages. Publishing saves your catalogue there.">
         <div className="space-y-4">
-          <Field
-            label="GitHub access token"
-            htmlFor="pub-token"
-            hint="Saved only in this browser — it is never published. Needs “repo” access (or a fine-grained token with Contents: read & write on this repository)."
-          >
-            <div className="relative">
-              <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-charcoal-muted" />
-              <Input
-                id="pub-token"
-                type={showToken ? 'text' : 'password'}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="ghp_… or github_pat_…"
-                value={config.token}
-                onChange={set('token')}
-                className="px-10 font-mono"
-              />
-              <button
-                type="button"
-                onClick={() => setShowToken((v) => !v)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-charcoal-muted hover:bg-cream-200"
-                aria-label={showToken ? 'Hide token' : 'Show token'}
-              >
-                {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
+          {tokenIssue ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+              <p className="flex min-w-0 items-start gap-2 text-sm text-amber-900">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  <strong>Not connected.</strong>{' '}
+                  {config.token ? `The saved token doesn’t work — ${tokenIssue}` : 'Connect once and this browser remembers it.'}
+                </span>
+              </p>
+              <Button icon={Link2} onClick={() => setChanging(true)}>Connect GitHub</Button>
             </div>
-          </Field>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+              <p className="flex min-w-0 items-center gap-2 text-sm text-emerald-900">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span><strong>Connected</strong> — remembered in this browser <span className="ml-1 font-mono text-xs text-emerald-800/80">{maskToken(config.token)}</span></span>
+              </p>
+              <Button variant="outline" size="sm" icon={KeyRound} onClick={() => setChanging(true)}>Change token</Button>
+            </div>
+          )}
+          <TokenDialog
+            open={changing}
+            actionLabel="Save token"
+            onClose={() => setChanging(false)}
+            onConnected={() => {
+              setChanging(false);
+              refreshConfig();
+              toast.success('GitHub connected — you won’t be asked again in this browser.');
+            }}
+          />
           <details className="rounded-xl border border-walnut-100 bg-cream-50 px-4 py-3">
             <summary className="cursor-pointer text-sm font-semibold text-charcoal-light">Repository details</summary>
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -167,11 +171,11 @@ export default function Publish() {
             <Button
               variant="outline"
               onClick={() => {
-                savePublishConfig(config);
+                savePublishConfig({ owner: config.owner, repo: config.repo, branch: config.branch });
                 toast.success('Saved in this browser');
               }}
             >
-              Save connection
+              Save repository details
             </Button>
           </div>
         </div>
@@ -182,7 +186,7 @@ export default function Publish() {
           <li>Edit products, photos, prices and settings in this admin panel as usual ({products.length} products now).</li>
           <li>When you are ready, press the <strong>Publish</strong> button at the top of the admin panel (or <strong>Publish to website</strong> here). Only new photos are uploaded, so it’s quick.</li>
           <li>Within a few seconds every visitor sees the update at <span className="break-all">{site}</span>.</li>
-          <li>On another computer or phone, open <strong>/admin</strong> on the live site — it starts with the published catalogue. Paste the token there once to publish from that device too.</li>
+          <li>On another computer or phone, open <strong>/admin</strong> on the live site — it starts with the published catalogue. Press Publish there and paste the token once — that device remembers it too.</li>
         </ol>
       </Card>
     </div>

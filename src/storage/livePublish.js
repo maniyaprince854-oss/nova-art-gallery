@@ -42,6 +42,53 @@ export const liveSiteUrl = ({ owner, repo } = loadPublishConfig()) =>
     ? `https://${owner.toLowerCase()}.github.io/`
     : `https://${owner.toLowerCase()}.github.io/${repo}/`;
 
+// ---------------------------------------------------------------- token checks
+
+const TOKEN_RE = /^(ghp_|github_pat_|gho_|ghu_|ghs_)[A-Za-z0-9_]{20,}$/;
+export const looksLikeToken = (t = '') => TOKEN_RE.test(String(t).trim());
+export const hasValidToken = () => looksLikeToken(loadPublishConfig().token);
+export const maskToken = (t = '') => (t ? `${t.slice(0, t.startsWith('github_pat_') ? 11 : 4)}••••${t.slice(-4)}` : '');
+
+/** Errors with code 'TOKEN' mean: ask the admin for a (new) token. */
+const tokenError = (message) => Object.assign(new Error(message), { code: 'TOKEN' });
+
+/** Plain-language problem with a pasted token, or null if it looks right. */
+export function tokenProblem(raw) {
+  const t = String(raw || '').trim();
+  if (!t) return 'Paste your GitHub token.';
+  if (/^https?:\/\//i.test(t) || /\.(com|in|org|net)\b/i.test(t)) {
+    return 'That is a web link, not a GitHub token. A token starts with “ghp_” or “github_pat_”.';
+  }
+  if (/\s/.test(t)) return 'The token must not contain spaces. Copy it again from GitHub.';
+  if (!looksLikeToken(t)) return 'This doesn’t look like a GitHub token. It starts with “ghp_” or “github_pat_”.';
+  return null;
+}
+
+/** Check a token with GitHub before saving it. Resolves true, or throws a friendly error. */
+export async function verifyToken(raw, { owner, repo } = loadPublishConfig()) {
+  const problem = tokenProblem(raw);
+  if (problem) throw tokenError(problem);
+  let res;
+  try {
+    res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+      headers: { Authorization: `Bearer ${String(raw).trim()}`, Accept: 'application/vnd.github+json' },
+      cache: 'no-store',
+    });
+  } catch {
+    throw new Error('Could not reach GitHub. Check your internet connection.');
+  }
+  if (res.status === 401) throw tokenError('GitHub says this token is wrong or expired. Create a new one and paste it here.');
+  if (res.status === 404 || res.status === 403) {
+    throw tokenError(`This token can’t access the “${repo}” repository. When creating it, choose that repository (or “All repositories”).`);
+  }
+  if (!res.ok) throw new Error(`GitHub error ${res.status}. Please try again.`);
+  const info = await res.json().catch(() => ({}));
+  if (info.permissions && info.permissions.push === false) {
+    throw tokenError('This token can only read. Give it “Contents: Read and write” permission.');
+  }
+  return true;
+}
+
 export const hasUnpublishedChanges = () => localStorage.getItem(DIRTY_KEY) === '1';
 export const markUnpublished = () => localStorage.setItem(DIRTY_KEY, '1');
 export const lastPublishedAt = () => localStorage.getItem(PUBLISHED_AT_KEY);
@@ -151,7 +198,8 @@ function githubError(status, message) {
  */
 export async function publishToGitHub(config = loadPublishConfig(), onProgress = () => {}) {
   const { owner, repo, branch, token } = config;
-  if (!token) throw new Error('Add your GitHub access token first.');
+  const problem = tokenProblem(token);
+  if (problem) throw tokenError(problem);
   if (!owner || !repo || !branch) throw new Error('Repository details are incomplete.');
 
   const api = async (path, { method = 'GET', body } = {}) => {
@@ -170,6 +218,7 @@ export async function publishToGitHub(config = loadPublishConfig(), onProgress =
       throw new Error('Could not reach GitHub. Check your internet connection.');
     }
     const json = await res.json().catch(() => null);
+    if (res.status === 401) throw tokenError('GitHub says the saved token is wrong or expired. Paste a new one.');
     if (!res.ok) throw new Error(githubError(res.status, json?.message));
     return json;
   };

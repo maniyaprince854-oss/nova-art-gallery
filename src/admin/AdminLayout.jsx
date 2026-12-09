@@ -4,49 +4,58 @@ import { LayoutDashboard, Package, FolderTree, FileText, Settings, Truck, Upload
 import { useCatalogue } from '../context/CatalogueContext';
 import { LogoMark } from '../components/Logo';
 import { cx } from '../utils/helpers';
-import { loadPublishConfig } from '../storage/livePublish';
+import { useToast } from '../context/ToastContext';
+import { usePublishWithToken } from './components/TokenDialog';
 
-/** Header status: shows background publishing, and offers a one-click publish when needed. */
+/** Header status + the one Publish button. Asks for the GitHub token only if there is no working one. */
 function PublishChip() {
   const { unpublished, publishStatus, publish } = useCatalogue();
+  const toast = useToast();
+  const [startPublish, tokenDialog] = usePublishWithToken(publish);
   const chip = 'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold';
   const { state, message, error } = publishStatus;
+
+  const go = async () => {
+    try {
+      const r = await startPublish();
+      if (r) toast.success('Published! Visitors see it within a few seconds.');
+    } catch (e) {
+      toast.error(e.message || 'Publishing failed');
+    }
+  };
+
+  let body = null;
   if (state === 'publishing' || state === 'waiting') {
-    return (
+    body = (
       <span className={cx(chip, 'bg-sky-50 text-sky-800')} role="status">
         <Loader2 className="h-4 w-4 animate-spin" /> <span className="hidden sm:inline">{message || 'Publishing…'}</span>
       </span>
     );
-  }
-  if (state === 'error') {
-    return (
-      <button type="button" title={error} onClick={() => publish().catch(() => {})} className={cx(chip, 'bg-red-50 text-red-700 hover:bg-red-100')}>
+  } else if (state === 'error') {
+    body = (
+      <button type="button" title={error} onClick={go} className={cx(chip, 'bg-red-50 text-red-700 hover:bg-red-100')}>
         <AlertTriangle className="h-4 w-4" /> <span className="hidden sm:inline">Publish failed — retry</span><span className="sm:hidden">Retry</span>
       </button>
     );
-  }
-  if (unpublished) {
-    if (!loadPublishConfig().token) {
-      return (
-        <Link to="/admin/publish" className={cx(chip, 'bg-amber-100 text-amber-900 hover:bg-amber-200')}>
-          <UploadCloud className="h-4 w-4" /> Publish
-        </Link>
-      );
-    }
-    return (
-      <button type="button" onClick={() => publish().catch(() => {})} className={cx(chip, 'bg-amber-100 text-amber-900 hover:bg-amber-200')}>
+  } else if (unpublished || state === 'needs-token') {
+    body = (
+      <button type="button" onClick={go} className={cx(chip, 'bg-amber-100 text-amber-900 hover:bg-amber-200')}>
         <UploadCloud className="h-4 w-4" /> Publish
       </button>
     );
-  }
-  if (state === 'done' || state === 'idle') {
-    return (
+  } else {
+    body = (
       <span className={cx(chip, 'bg-emerald-50 text-emerald-800')} role="status">
         <CheckCircle2 className="h-4 w-4" /> <span className="hidden sm:inline">{state === 'done' ? 'Published' : 'Website up to date'}</span><span className="sm:hidden">Live</span>
       </span>
     );
   }
-  return null;
+  return (
+    <>
+      {body}
+      {tokenDialog}
+    </>
+  );
 }
 
 const NAV = [

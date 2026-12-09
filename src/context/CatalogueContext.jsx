@@ -134,7 +134,7 @@ export function CatalogueProvider({ children }) {
         try {
           result = await publishToGitHub(undefined, (message) => setPublishStatus({ state: 'publishing', message }));
         } catch (e) {
-          setPublishStatus({ state: 'error', error: e.message || 'Publishing failed' });
+          setPublishStatus({ state: e.code === 'TOKEN' ? 'needs-token' : 'error', error: e.message || 'Publishing failed' });
           setUnpublished(true);
           markUnpublished();
           throw e;
