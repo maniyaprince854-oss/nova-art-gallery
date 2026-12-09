@@ -19,7 +19,7 @@ npm run dev
 - Live site: https://maniyaprince854-oss.github.io/nova-art-gallery/
 - Admin on the live site: https://maniyaprince854-oss.github.io/nova-art-gallery/admin
 
-**Publishing catalogue changes:** edit in the admin panel, then open **Admin → Publish Website** and press **Publish to website**. This commits `live/catalogue.json` and the photos in `live/images/` to the `gh-pages` branch through the GitHub API. Only new photos are uploaded. With "Publish automatically when I save" turned on (the default once a token is saved), every save goes live on its own a few seconds later. Visitors read the newest catalogue straight from GitHub, so there is no wait for the Pages rebuild. Returning visitors see their cached copy instantly while updates load in the background. The GitHub token is pasted once on that page and is stored only in that browser.
+**Publishing catalogue changes:** edit in the admin panel, then open **Admin → Publish Website** and press **Publish to website**. This commits `live/catalogue.json` and the photos in `live/images/` to the `gh-pages` branch through the GitHub API. Only new photos are uploaded. Saving never publishes by itself: press the **Publish** button in the admin header when ready, and the changes go live a few seconds later. Visitors read the newest catalogue straight from GitHub, so there is no wait for the Pages rebuild. Returning visitors see their cached copy instantly while updates load in the background. The GitHub token is pasted once on that page and is stored only in that browser.
 
 **Deploying code changes:** run `GH_TOKEN=<token> npm run deploy`. It builds the site and pushes it to `gh-pages` without touching `live/`.
 

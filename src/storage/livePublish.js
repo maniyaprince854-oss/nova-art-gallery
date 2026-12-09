@@ -20,7 +20,6 @@ export const DEFAULT_PUBLISH_CONFIG = {
   repo: 'nova-art-gallery',
   branch: 'gh-pages',
   token: '',
-  autoPublish: true, // publish by itself a moment after every save
 };
 
 // ---------------------------------------------------------------- local state

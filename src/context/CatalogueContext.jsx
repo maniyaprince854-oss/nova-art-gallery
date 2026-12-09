@@ -11,7 +11,6 @@ import { clearImageCache } from '../storage/imageStorage';
 import { generateSku } from '../utils/helpers';
 import {
   syncFromLive, applyLiveCatalogue, fetchLiveCatalogue, publishToGitHub, hasUnpublishedChanges, markUnpublished,
-  loadPublishConfig,
 } from '../storage/livePublish';
 
 const CatalogueContext = createContext(null);
@@ -160,20 +159,12 @@ export function CatalogueProvider({ children }) {
     }
   }, []);
 
-  /** After a save: publish automatically a moment later (several quick saves → one publish). */
-  const schedulePublish = useCallback(() => {
-    const cfg = loadPublishConfig();
-    if (!cfg.autoPublish || !cfg.token) return;
+  /** After a save: nothing goes online until the admin presses Publish. */
+  const noteEdit = useCallback(() => {
     const p = pub.current;
-    p.edits += 1;
-    if (p.running) {
-      p.again = true;
-      return;
-    }
-    clearTimeout(p.timer);
-    setPublishStatus({ state: 'waiting', message: 'Publishing shortly…' });
-    p.timer = setTimeout(() => runPublish().catch(() => {}), 1500);
-  }, [runPublish]);
+    p.edits += 1; // a save during a running publish → that publish runs once more
+    setPublishStatus((s) => (s.state === 'done' ? { state: 'idle' } : s));
+  }, []);
 
   const mutate = useCallback(
     async (fn) => {
@@ -182,10 +173,10 @@ export function CatalogueProvider({ children }) {
       setUnpublished(true);
       await reload();
       channel.current?.postMessage('changed');
-      schedulePublish();
+      noteEdit();
       return result;
     },
-    [reload, schedulePublish],
+    [reload, noteEdit],
   );
 
   const actions = useMemo(

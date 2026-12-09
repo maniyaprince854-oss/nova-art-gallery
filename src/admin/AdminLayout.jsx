@@ -29,20 +29,20 @@ function PublishChip() {
     if (!loadPublishConfig().token) {
       return (
         <Link to="/admin/publish" className={cx(chip, 'bg-amber-100 text-amber-900 hover:bg-amber-200')}>
-          <UploadCloud className="h-4 w-4" /> <span className="hidden sm:inline">Set up publishing</span><span className="sm:hidden">Publish</span>
+          <UploadCloud className="h-4 w-4" /> Publish
         </Link>
       );
     }
     return (
       <button type="button" onClick={() => publish().catch(() => {})} className={cx(chip, 'bg-amber-100 text-amber-900 hover:bg-amber-200')}>
-        <UploadCloud className="h-4 w-4" /> <span className="hidden sm:inline">Publish now</span><span className="sm:hidden">Publish</span>
+        <UploadCloud className="h-4 w-4" /> Publish
       </button>
     );
   }
-  if (state === 'done') {
+  if (state === 'done' || state === 'idle') {
     return (
       <span className={cx(chip, 'bg-emerald-50 text-emerald-800')} role="status">
-        <CheckCircle2 className="h-4 w-4" /> <span className="hidden sm:inline">Live on website</span><span className="sm:hidden">Live</span>
+        <CheckCircle2 className="h-4 w-4" /> <span className="hidden sm:inline">{state === 'done' ? 'Published' : 'Website up to date'}</span><span className="sm:hidden">Live</span>
       </span>
     );
   }

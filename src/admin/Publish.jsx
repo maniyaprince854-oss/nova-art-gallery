@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { usePageTitle } from '../hooks/useDocumentMeta';
 import Button from '../components/ui/Button';
-import { Card, Field, Input, Toggle } from '../components/ui/Form';
+import { Card, Field, Input } from '../components/ui/Form';
 import { loadPublishConfig, savePublishConfig, liveSiteUrl, lastPublishedAt } from '../storage/livePublish';
 import { cx } from '../utils/helpers';
 
@@ -91,9 +91,7 @@ export default function Publish() {
             </h2>
             <p className="mt-1 text-sm text-charcoal-light">
               {unpublished
-                ? config.token && config.autoPublish
-                  ? 'Your latest edits are being put online automatically.'
-                  : 'Products, photos and settings you edit here are saved in this browser. Press “Publish to website” to put them online for everyone.'
+                ? 'Your edits are saved here but visitors don’t see them yet. Press “Publish to website” when you are ready.'
                 : 'Everything in this admin panel is what visitors see.'}
               {published && <> Last published from this browser: <strong>{when(published)}</strong>.</>}
             </p>
@@ -157,16 +155,6 @@ export default function Publish() {
               </button>
             </div>
           </Field>
-          <Toggle
-            id="pub-auto"
-            checked={config.autoPublish}
-            onChange={(v) => {
-              setConfig((c) => ({ ...c, autoPublish: v }));
-              savePublishConfig({ autoPublish: v });
-            }}
-            label="Publish automatically when I save"
-            description="Every time you save a product, category, photo or setting, it goes live a couple of seconds later. No button to press."
-          />
           <details className="rounded-xl border border-walnut-100 bg-cream-50 px-4 py-3">
             <summary className="cursor-pointer text-sm font-semibold text-charcoal-light">Repository details</summary>
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -192,7 +180,7 @@ export default function Publish() {
       <Card title="How it works">
         <ol className="list-decimal space-y-2 pl-5 text-sm text-charcoal-light">
           <li>Edit products, photos, prices and settings in this admin panel as usual ({products.length} products now).</li>
-          <li>Press <strong>Save</strong>. With automatic publishing on, that’s it — the header shows “Publishing…” then “Live on website”. (Otherwise press <strong>Publish to website</strong>.) Only new photos are uploaded, so it’s quick.</li>
+          <li>When you are ready, press the <strong>Publish</strong> button at the top of the admin panel (or <strong>Publish to website</strong> here). Only new photos are uploaded, so it’s quick.</li>
           <li>Within a few seconds every visitor sees the update at <span className="break-all">{site}</span>.</li>
           <li>On another computer or phone, open <strong>/admin</strong> on the live site — it starts with the published catalogue. Paste the token there once to publish from that device too.</li>
         </ol>
