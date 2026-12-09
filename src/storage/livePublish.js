@@ -20,6 +20,7 @@ export const DEFAULT_PUBLISH_CONFIG = {
   repo: 'nova-art-gallery',
   branch: 'gh-pages',
   token: '',
+  autoPublish: true, // publish by itself a moment after every save
 };
 
 // ---------------------------------------------------------------- local state
@@ -49,23 +50,54 @@ export const loadedLiveVersion = () => localStorage.getItem(VERSION_KEY);
 
 // ---------------------------------------------------------------- reading the live catalogue
 
+async function readCatalogue(url) {
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) return null;
+  const data = JSON.parse(await res.text());
+  if (data?.app !== 'wooden-catalogue' || !data.publishedAt || !Array.isArray(data.products)) return null;
+  return data;
+}
+
+/**
+ * Newest published catalogue.
+ * 1. Straight from GitHub at the branch's latest commit — visible seconds after publishing,
+ *    no waiting for GitHub Pages to rebuild. Files at a commit id never change, so caching is safe.
+ * 2. Fallback: the copy served by GitHub Pages itself (e.g. if the GitHub API rate limit is hit).
+ */
 export async function fetchLiveCatalogue() {
+  const { owner, repo, branch } = loadPublishConfig();
   try {
-    const res = await fetch(`${BASE}${LIVE_DIR}/catalogue.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) return null;
-    const data = JSON.parse(await res.text());
-    if (data?.app !== 'wooden-catalogue' || !data.publishedAt || !Array.isArray(data.products)) return null;
-    return data;
+    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/commits/${encodeURIComponent(branch)}`, {
+      headers: { Accept: 'application/vnd.github.sha' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout?.(10000),
+    });
+    if (res.ok) {
+      const sha = (await res.text()).trim();
+      if (/^[0-9a-f]{40}$/.test(sha)) {
+        const base = `https://raw.githubusercontent.com/${owner}/${repo}/${sha}/${LIVE_DIR}/`;
+        const data = await readCatalogue(`${base}catalogue.json`);
+        if (data) return { ...data, assetBase: base };
+      }
+    }
   } catch {
-    return null; // not published yet, offline, or running locally
+    /* fall through to the Pages copy */
+  }
+  try {
+    const base = `${BASE}${LIVE_DIR}/`;
+    const data = await readCatalogue(`${base}catalogue.json?t=${Date.now()}`);
+    return data ? { ...data, assetBase: base } : null;
+  } catch {
+    return null; // not published yet, or offline
   }
 }
 
 /** Replace the browser's catalogue with the published one. */
 export async function applyLiveCatalogue(live) {
+  const base = live.assetBase || `${BASE}${LIVE_DIR}/`;
   const images = (live.images || [])
     .filter((i) => i?.id && i.path)
-    .map((i) => ({ id: i.id, name: i.name || '', type: i.type || '', url: `${BASE}${LIVE_DIR}/${i.path}`, createdAt: i.createdAt }));
+    .map((i) => ({ id: i.id, name: i.name || '', type: i.type || '', url: `${base}${i.path}`, createdAt: i.createdAt }));
   clearImageCache();
   await clearAllStores();
   await db.putMany(STORES.categories, (live.categories || []).filter((c) => c?.id));

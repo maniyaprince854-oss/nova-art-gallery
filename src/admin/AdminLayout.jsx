@@ -1,9 +1,53 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
-import { LayoutDashboard, Package, FolderTree, FileText, Settings, Truck, UploadCloud, ExternalLink, Menu, X, ArrowLeft, Plus } from 'lucide-react';
+import { LayoutDashboard, Package, FolderTree, FileText, Settings, Truck, UploadCloud, ExternalLink, Menu, X, ArrowLeft, Plus, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useCatalogue } from '../context/CatalogueContext';
 import { LogoMark } from '../components/Logo';
 import { cx } from '../utils/helpers';
+import { loadPublishConfig } from '../storage/livePublish';
+
+/** Header status: shows background publishing, and offers a one-click publish when needed. */
+function PublishChip() {
+  const { unpublished, publishStatus, publish } = useCatalogue();
+  const chip = 'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold';
+  const { state, message, error } = publishStatus;
+  if (state === 'publishing' || state === 'waiting') {
+    return (
+      <span className={cx(chip, 'bg-sky-50 text-sky-800')} role="status">
+        <Loader2 className="h-4 w-4 animate-spin" /> <span className="hidden sm:inline">{message || 'Publishing…'}</span>
+      </span>
+    );
+  }
+  if (state === 'error') {
+    return (
+      <button type="button" title={error} onClick={() => publish().catch(() => {})} className={cx(chip, 'bg-red-50 text-red-700 hover:bg-red-100')}>
+        <AlertTriangle className="h-4 w-4" /> <span className="hidden sm:inline">Publish failed — retry</span><span className="sm:hidden">Retry</span>
+      </button>
+    );
+  }
+  if (unpublished) {
+    if (!loadPublishConfig().token) {
+      return (
+        <Link to="/admin/publish" className={cx(chip, 'bg-amber-100 text-amber-900 hover:bg-amber-200')}>
+          <UploadCloud className="h-4 w-4" /> <span className="hidden sm:inline">Set up publishing</span><span className="sm:hidden">Publish</span>
+        </Link>
+      );
+    }
+    return (
+      <button type="button" onClick={() => publish().catch(() => {})} className={cx(chip, 'bg-amber-100 text-amber-900 hover:bg-amber-200')}>
+        <UploadCloud className="h-4 w-4" /> <span className="hidden sm:inline">Publish now</span><span className="sm:hidden">Publish</span>
+      </button>
+    );
+  }
+  if (state === 'done') {
+    return (
+      <span className={cx(chip, 'bg-emerald-50 text-emerald-800')} role="status">
+        <CheckCircle2 className="h-4 w-4" /> <span className="hidden sm:inline">Live on website</span><span className="sm:hidden">Live</span>
+      </span>
+    );
+  }
+  return null;
+}
 
 const NAV = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -71,7 +115,6 @@ function Sidebar({ onNavigate }) {
 
 export default function AdminLayout() {
   const [open, setOpen] = useState(false);
-  const { unpublished } = useCatalogue();
   const { pathname } = useLocation();
   const current = [...NAV].reverse().find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)));
 
@@ -105,11 +148,7 @@ export default function AdminLayout() {
           </button>
           <h1 className="font-display text-xl font-semibold text-charcoal">{current?.label || 'Admin'}</h1>
           <div className="ml-auto flex items-center gap-2">
-            {unpublished && !pathname.startsWith('/admin/publish') && (
-              <Link to="/admin/publish" className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-200">
-                <UploadCloud className="h-4 w-4" /> <span className="hidden sm:inline">Publish changes</span><span className="sm:hidden">Publish</span>
-              </Link>
-            )}
+            <PublishChip />
             <Link to="/admin/products/new" className="hidden items-center gap-1.5 rounded-full bg-walnut-700 px-4 py-2 text-sm font-semibold text-cream-50 hover:bg-walnut-800 sm:inline-flex">
               <Plus className="h-4 w-4" /> Add product
             </Link>

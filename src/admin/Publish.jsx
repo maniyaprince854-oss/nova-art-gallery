@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { usePageTitle } from '../hooks/useDocumentMeta';
 import Button from '../components/ui/Button';
-import { Card, Field, Input } from '../components/ui/Form';
+import { Card, Field, Input, Toggle } from '../components/ui/Form';
 import { loadPublishConfig, savePublishConfig, liveSiteUrl, lastPublishedAt } from '../storage/livePublish';
 import { cx } from '../utils/helpers';
 
@@ -14,14 +14,15 @@ const when = (iso) =>
 
 export default function Publish() {
   usePageTitle('Publish website');
-  const { products, unpublished, liveState, publish, loadLiveVersion } = useCatalogue();
+  const { products, unpublished, liveState, publish, loadLiveVersion, publishStatus } = useCatalogue();
   const toast = useToast();
   const confirm = useConfirm();
   const [config, setConfig] = useState(loadPublishConfig);
   const [showToken, setShowToken] = useState(false);
   const [busy, setBusy] = useState('');
-  const [progress, setProgress] = useState('');
-  const [result, setResult] = useState(null);
+  const running = publishStatus.state === 'publishing' || publishStatus.state === 'waiting';
+  const progress = running ? publishStatus.message : '';
+  const result = publishStatus.state === 'done' ? publishStatus.result : null;
 
   const site = liveSiteUrl(config);
   const set = (k) => (e) => setConfig((c) => ({ ...c, [k]: e.target.value.trim() }));
@@ -43,16 +44,13 @@ export default function Publish() {
     }
     savePublishConfig(config);
     setBusy('publish');
-    setResult(null);
     try {
-      const r = await publish(setProgress);
-      setResult(r);
-      toast.success('Published! The website updates in about a minute.');
+      await publish();
+      toast.success('Published! Visitors see it within a few seconds.');
     } catch (e) {
       toast.error(e.message || 'Publishing failed');
     } finally {
       setBusy('');
-      setProgress('');
     }
   };
 
@@ -93,7 +91,9 @@ export default function Publish() {
             </h2>
             <p className="mt-1 text-sm text-charcoal-light">
               {unpublished
-                ? 'Products, photos and settings you edit here are saved in this browser. Press “Publish to website” to put them online for everyone.'
+                ? config.token && config.autoPublish
+                  ? 'Your latest edits are being put online automatically.'
+                  : 'Products, photos and settings you edit here are saved in this browser. Press “Publish to website” to put them online for everyone.'
                 : 'Everything in this admin panel is what visitors see.'}
               {published && <> Last published from this browser: <strong>{when(published)}</strong>.</>}
             </p>
@@ -103,7 +103,7 @@ export default function Publish() {
           </div>
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button size="lg" icon={UploadCloud} loading={busy === 'publish'} disabled={!!busy} onClick={doPublish}>
+          <Button size="lg" icon={UploadCloud} loading={busy === 'publish' || running} disabled={!!busy || running} onClick={doPublish}>
             Publish to website
           </Button>
           {progress && <span className="text-sm font-medium text-charcoal-light">{progress}</span>}
@@ -111,8 +111,8 @@ export default function Publish() {
         {result && (
           <p className="mt-4 rounded-xl bg-white/70 px-4 py-3 text-sm text-charcoal-light">
             Published {result.products} products, {result.categories} categories and {result.photos} photos
-            {result.uploaded ? ` (${result.uploaded} new photo${result.uploaded === 1 ? '' : 's'} uploaded)` : ''}. GitHub Pages
-            refreshes the live site within about a minute — then reload it.
+            {result.uploaded ? ` (${result.uploaded} new photo${result.uploaded === 1 ? '' : 's'} uploaded)` : ''}. Visitors see
+            it within a few seconds (reload the website).
           </p>
         )}
       </section>
@@ -157,6 +157,16 @@ export default function Publish() {
               </button>
             </div>
           </Field>
+          <Toggle
+            id="pub-auto"
+            checked={config.autoPublish}
+            onChange={(v) => {
+              setConfig((c) => ({ ...c, autoPublish: v }));
+              savePublishConfig({ autoPublish: v });
+            }}
+            label="Publish automatically when I save"
+            description="Every time you save a product, category, photo or setting, it goes live a couple of seconds later. No button to press."
+          />
           <details className="rounded-xl border border-walnut-100 bg-cream-50 px-4 py-3">
             <summary className="cursor-pointer text-sm font-semibold text-charcoal-light">Repository details</summary>
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -182,8 +192,8 @@ export default function Publish() {
       <Card title="How it works">
         <ol className="list-decimal space-y-2 pl-5 text-sm text-charcoal-light">
           <li>Edit products, photos, prices and settings in this admin panel as usual ({products.length} products now).</li>
-          <li>Press <strong>Publish to website</strong>. Only new photos are uploaded, so later publishes are quick.</li>
-          <li>About a minute later every visitor sees the update at <span className="break-all">{site}</span>.</li>
+          <li>Press <strong>Save</strong>. With automatic publishing on, that’s it — the header shows “Publishing…” then “Live on website”. (Otherwise press <strong>Publish to website</strong>.) Only new photos are uploaded, so it’s quick.</li>
+          <li>Within a few seconds every visitor sees the update at <span className="break-all">{site}</span>.</li>
           <li>On another computer or phone, open <strong>/admin</strong> on the live site — it starts with the published catalogue. Paste the token there once to publish from that device too.</li>
         </ol>
       </Card>

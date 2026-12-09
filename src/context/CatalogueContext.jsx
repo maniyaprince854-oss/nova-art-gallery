@@ -11,31 +11,44 @@ import { clearImageCache } from '../storage/imageStorage';
 import { generateSku } from '../utils/helpers';
 import {
   syncFromLive, applyLiveCatalogue, fetchLiveCatalogue, publishToGitHub, hasUnpublishedChanges, markUnpublished,
+  loadPublishConfig,
 } from '../storage/livePublish';
 
 const CatalogueContext = createContext(null);
 const channelName = 'wooden-catalogue-sync';
+
+// One-time upgrades for older demo catalogues (each is a no-op once done).
+async function runDemoUpgrades() {
+  try { await upgradeSamplePhotos(); } catch (e) { console.warn('Sample photo upgrade skipped', e); }
+  try { await upgradeDemoPricing(); } catch (e) { console.warn('Demo pricing upgrade skipped', e); }
+  try { await upgradeDemoMarketplaces(); } catch (e) { console.warn('Demo marketplace upgrade skipped', e); }
+}
 
 // Module-level guard so first-launch seeding runs exactly once (StrictMode double-invokes effects).
 let seedPromise = null;
 function ensureSeeded() {
   if (!seedPromise) {
     seedPromise = (async () => {
-      // The published website catalogue wins over demo data (and over older local copies).
-      const live = await syncFromLive().catch((e) => {
-        console.warn('Live catalogue sync skipped', e);
-        return { state: 'none' };
-      });
+      const sync = () =>
+        syncFromLive().catch((e) => {
+          console.warn('Live catalogue sync skipped', e);
+          return { state: 'none' };
+        });
+      // Returning visitor: show the copy already in this browser instantly, and check the website
+      // for a newer version in the background (the page refreshes itself if there is one).
+      if (isSeeded()) {
+        await runDemoUpgrades();
+        return { state: 'background', pending: sync() };
+      }
+      // First visit: the published website catalogue wins over demo data.
+      const live = await sync();
       if (live.state !== 'none') return live;
       if (!isSeeded()) {
         const [p, c] = await Promise.all([productStore.getProducts(), categoryStore.getCategories()]);
         if (!p.length && !c.length) await seedDemoData();
         else localStorage.setItem('wc_seeded_v1', '1');
       }
-      // Older demo catalogues: replace drawn sample art with the real sample photos.
-      try { await upgradeSamplePhotos(); } catch (e) { console.warn('Sample photo upgrade skipped', e); }
-      try { await upgradeDemoPricing(); } catch (e) { console.warn('Demo pricing upgrade skipped', e); }
-      try { await upgradeDemoMarketplaces(); } catch (e) { console.warn('Demo marketplace upgrade skipped', e); }
+      await runDemoUpgrades();
       return live;
     })().finally(() => {
       seedPromise = null;
@@ -52,6 +65,9 @@ export function CatalogueProvider({ children }) {
   const [error, setError] = useState(null);
   const [unpublished, setUnpublished] = useState(hasUnpublishedChanges);
   const [liveState, setLiveState] = useState(null); // result of the last start-up sync
+  // Background publishing: { state: 'idle' | 'waiting' | 'publishing' | 'done' | 'error', message, error, result }
+  const [publishStatus, setPublishStatus] = useState({ state: 'idle' });
+  const pub = useRef({ timer: null, running: null, again: false, edits: 0 });
   const channel = useRef(null);
 
   const reload = useCallback(async () => {
@@ -66,10 +82,19 @@ export function CatalogueProvider({ children }) {
     setError(null);
     try {
       await openDatabase();
-      setLiveState(await ensureSeeded());
+      const seeded = await ensureSeeded();
+      setLiveState(seeded.pending ? null : seeded);
       await reload();
       setUnpublished(hasUnpublishedChanges());
       setStatus('ready');
+      seeded.pending?.then(async (r) => {
+        setLiveState(r);
+        if (r.state === 'applied') {
+          await reload();
+          setUnpublished(false);
+          channel.current?.postMessage('changed');
+        }
+      });
     } catch (e) {
       console.error(e);
       setError(e?.message || 'Unable to load the catalogue.');
@@ -93,6 +118,63 @@ export function CatalogueProvider({ children }) {
     return () => ch.close();
   }, [reload]);
 
+  /** Publish now (or right after the publish that is already running). Resolves with the result. */
+  const runPublish = useCallback(async () => {
+    const p = pub.current;
+    clearTimeout(p.timer);
+    if (p.running) {
+      p.again = true;
+      return p.running;
+    }
+    const task = (async () => {
+      let result;
+      do {
+        p.again = false;
+        const editsAtStart = p.edits;
+        setPublishStatus({ state: 'publishing', message: 'Publishing…' });
+        try {
+          result = await publishToGitHub(undefined, (message) => setPublishStatus({ state: 'publishing', message }));
+        } catch (e) {
+          setPublishStatus({ state: 'error', error: e.message || 'Publishing failed' });
+          setUnpublished(true);
+          markUnpublished();
+          throw e;
+        }
+        // Something was saved while uploading — it is not online yet, so go again.
+        if (p.edits !== editsAtStart) {
+          markUnpublished();
+          p.again = true;
+        }
+      } while (p.again);
+      setUnpublished(false);
+      setLiveState({ state: 'current' });
+      setPublishStatus({ state: 'done', result, at: Date.now() });
+      channel.current?.postMessage('changed');
+      return result;
+    })();
+    p.running = task;
+    try {
+      return await task;
+    } finally {
+      p.running = null;
+    }
+  }, []);
+
+  /** After a save: publish automatically a moment later (several quick saves → one publish). */
+  const schedulePublish = useCallback(() => {
+    const cfg = loadPublishConfig();
+    if (!cfg.autoPublish || !cfg.token) return;
+    const p = pub.current;
+    p.edits += 1;
+    if (p.running) {
+      p.again = true;
+      return;
+    }
+    clearTimeout(p.timer);
+    setPublishStatus({ state: 'waiting', message: 'Publishing shortly…' });
+    p.timer = setTimeout(() => runPublish().catch(() => {}), 1500);
+  }, [runPublish]);
+
   const mutate = useCallback(
     async (fn) => {
       const result = await fn();
@@ -100,9 +182,10 @@ export function CatalogueProvider({ children }) {
       setUnpublished(true);
       await reload();
       channel.current?.postMessage('changed');
+      schedulePublish();
       return result;
     },
-    [reload],
+    [reload, schedulePublish],
   );
 
   const actions = useMemo(
@@ -151,13 +234,7 @@ export function CatalogueProvider({ children }) {
         }),
       exportBackup: () => exportBackup(),
       importBackup: (file) => mutate(() => importBackup(file)),
-      publish: async (onProgress) => {
-        const result = await publishToGitHub(undefined, onProgress);
-        setUnpublished(false);
-        setLiveState({ state: 'current' });
-        channel.current?.postMessage('changed');
-        return result;
-      },
+      publish: () => runPublish(),
       /** Throw away this browser's copy and load what is on the live website. */
       loadLiveVersion: async () => {
         const live = await fetchLiveCatalogue();
@@ -170,7 +247,7 @@ export function CatalogueProvider({ children }) {
         return live;
       },
     }),
-    [mutate, reload, init, categories, products],
+    [mutate, reload, init, runPublish, categories, products],
   );
 
   const derived = useMemo(() => {
@@ -191,8 +268,8 @@ export function CatalogueProvider({ children }) {
   }, [products, categories]);
 
   const value = useMemo(
-    () => ({ products, categories, settings, status, error, unpublished, liveState, ...derived, ...actions }),
-    [products, categories, settings, status, error, unpublished, liveState, derived, actions],
+    () => ({ products, categories, settings, status, error, unpublished, liveState, publishStatus, ...derived, ...actions }),
+    [products, categories, settings, status, error, unpublished, liveState, publishStatus, derived, actions],
   );
 
   return <CatalogueContext.Provider value={value}>{children}</CatalogueContext.Provider>;
