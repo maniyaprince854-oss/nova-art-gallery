@@ -94,6 +94,16 @@ export const markUnpublished = () => localStorage.setItem(DIRTY_KEY, '1');
 export const lastPublishedAt = () => localStorage.getItem(PUBLISHED_AT_KEY);
 export const loadedLiveVersion = () => localStorage.getItem(VERSION_KEY);
 
+// True only when the online version was published AFTER the version this browser loaded. An online
+// version that is the same or older (e.g. a technical update that kept an earlier time) is not newer.
+export const isOnlineNewer = (onlineAt) => {
+  const loaded = loadedLiveVersion();
+  if (!onlineAt || onlineAt === loaded) return false;
+  if (!loaded) return true;
+  const a = Date.parse(onlineAt), b = Date.parse(loaded);
+  return Number.isNaN(a) || Number.isNaN(b) ? true : a > b;
+};
+
 // ---------------------------------------------------------------- reading the live catalogue
 
 async function readCatalogue(url) {
@@ -197,7 +207,9 @@ export async function syncFromLive() {
   // Unpublished edits are only worth keeping in a browser that can actually publish them (it has a
   // working token). Any other browser — a customer, or a phone where the admin was only looked at —
   // always shows the live website.
-  if (hasUnpublishedChanges() && hasValidToken()) return { state: 'kept-local', live };
+  if (hasUnpublishedChanges() && hasValidToken()) {
+    return isOnlineNewer(live.publishedAt) ? { state: 'kept-local', live } : { state: 'current', live };
+  }
   await applyLiveCatalogue(live);
   return { state: 'applied', live };
 }
@@ -273,7 +285,7 @@ export async function publishToGitHub(config = loadPublishConfig(), onProgress =
     } catch {
       online = null;
     }
-    if (online?.publishedAt && online.publishedAt !== loadedLiveVersion()) {
+    if (isOnlineNewer(online?.publishedAt)) {
       const n = Array.isArray(online.products) ? online.products.length : '?';
       throw Object.assign(
         new Error(`The live website has a newer version (${n} products, published ${new Date(online.publishedAt).toLocaleString()}) that this browser has not loaded.`),
