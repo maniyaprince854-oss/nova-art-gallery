@@ -4,7 +4,6 @@ import * as productStore from '../storage/productStorage';
 import * as categoryStore from '../storage/categoryStorage';
 import { deleteImages } from '../storage/imageStorage';
 import { loadSettings, saveSettings, isSeeded, clearSettings, DEFAULT_SETTINGS } from '../storage/settingsStorage';
-import { seedDemoData, upgradeSamplePhotos, upgradeDemoPricing, upgradeDemoMarketplaces } from '../storage/seedData';
 import { exportBackup, importBackup } from '../storage/backup';
 import { clearAllStores } from '../storage/database';
 import { clearImageCache } from '../storage/imageStorage';
@@ -17,7 +16,11 @@ const CatalogueContext = createContext(null);
 const channelName = 'wooden-catalogue-sync';
 
 // One-time upgrades for older demo catalogues (each is a no-op once done).
+// Sample data code is only downloaded when it is needed (never on the published website).
+const DEMO_FLAGS = ['wc_sample_photos_v1', 'wc_demo_pricing_v1', 'wc_demo_marketplaces_v1'];
 async function runDemoUpgrades() {
+  if (DEMO_FLAGS.every((k) => localStorage.getItem(k) === '1')) return;
+  const { upgradeSamplePhotos, upgradeDemoPricing, upgradeDemoMarketplaces } = await import('../storage/seedData');
   try { await upgradeSamplePhotos(); } catch (e) { console.warn('Sample photo upgrade skipped', e); }
   try { await upgradeDemoPricing(); } catch (e) { console.warn('Demo pricing upgrade skipped', e); }
   try { await upgradeDemoMarketplaces(); } catch (e) { console.warn('Demo marketplace upgrade skipped', e); }
@@ -51,7 +54,7 @@ function ensureSeeded() {
       if (live.state !== 'none') return live;
       if (!isSeeded()) {
         const [p, c] = await Promise.all([productStore.getProducts(), categoryStore.getCategories()]);
-        if (!p.length && !c.length) await seedDemoData();
+        if (!p.length && !c.length) await (await import('../storage/seedData')).seedDemoData();
         else localStorage.setItem('wc_seeded_v1', '1');
       }
       await runDemoUpgrades();
@@ -93,14 +96,23 @@ export function CatalogueProvider({ children }) {
       await reload();
       setUnpublished(hasUnpublishedChanges());
       setStatus('ready');
-      seeded.pending?.then(async (r) => {
+      const applyResult = async (r) => {
         setLiveState(r);
         if (r.state === 'applied') {
           await reload();
           setUnpublished(false);
           channel.current?.postMessage('changed');
         }
-      });
+        return r;
+      };
+      const first = seeded.pending ? await seeded.pending.then(applyResult) : seeded;
+      // The fast early copy can be up to a minute behind right after publishing — double-check
+      // GitHub directly in the background and refresh if something newer is there.
+      if (first?.live?.early) {
+        syncFromLive()
+          .then((r) => (r.state === 'applied' || r.state === 'kept-local' ? applyResult(r) : null))
+          .catch(() => {});
+      }
     } catch (e) {
       console.error(e);
       setError(e?.message || 'Unable to load the catalogue.');
@@ -265,7 +277,7 @@ export function CatalogueProvider({ children }) {
           if (stale.length) await deleteImages(stale);
           return next;
         }),
-      resetDemoData: () => mutate(() => seedDemoData()),
+      resetDemoData: () => mutate(async () => (await import('../storage/seedData')).seedDemoData()),
       clearAllData: () =>
         mutate(async () => {
           clearImageCache();

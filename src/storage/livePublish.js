@@ -110,7 +110,19 @@ async function readCatalogue(url) {
  *    no waiting for GitHub Pages to rebuild. Files at a commit id never change, so caching is safe.
  * 2. Fallback: the copy served by GitHub Pages itself (e.g. if the GitHub API rate limit is hit).
  */
+let earlyUsed = false;
+
 export async function fetchLiveCatalogue() {
+  // index.html already started downloading the website copy while the app code loaded — use it.
+  if (!earlyUsed && typeof window !== 'undefined' && window.__earlyCatalogue) {
+    earlyUsed = true;
+    const d = await window.__earlyCatalogue;
+    if (d?.app === 'wooden-catalogue' && d.publishedAt && Array.isArray(d.products)) {
+      return { ...d, assetBase: `${BASE}${LIVE_DIR}/`, early: true };
+    }
+    if (d === null) return null; // nothing published yet
+    // undefined = that download failed; try the normal way below
+  }
   const { owner, repo, branch } = loadPublishConfig();
   try {
     const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/commits/${encodeURIComponent(branch)}`, {

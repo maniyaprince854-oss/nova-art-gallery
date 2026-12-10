@@ -1,4 +1,4 @@
-import { Component } from 'react';
+import { Component, Suspense, lazy } from 'react';
 import { createBrowserRouter, RouterProvider, Outlet, useRouteError, Link, Navigate } from 'react-router-dom';
 import { Loader2, RefreshCw, AlertTriangle } from 'lucide-react';
 import { CatalogueProvider, useCatalogue } from './context/CatalogueContext';
@@ -16,15 +16,23 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import NotFound from './pages/NotFound';
 
-import AdminLayout from './admin/AdminLayout';
-import Dashboard from './admin/Dashboard';
-import AdminProducts from './admin/Products';
-import AddProduct from './admin/AddProduct';
-import AdminCategories from './admin/Categories';
-import WebsiteContent from './admin/WebsiteContent';
-import Settings from './admin/Settings';
-import Delivery from './admin/Delivery';
-import Publish from './admin/Publish';
+// The admin panel is loaded only when /admin is opened, so customers download less.
+const AdminLayout = lazy(() => import('./admin/AdminLayout'));
+const Dashboard = lazy(() => import('./admin/Dashboard'));
+const AdminProducts = lazy(() => import('./admin/Products'));
+const AddProduct = lazy(() => import('./admin/AddProduct'));
+const AdminCategories = lazy(() => import('./admin/Categories'));
+const WebsiteContent = lazy(() => import('./admin/WebsiteContent'));
+const Settings = lazy(() => import('./admin/Settings'));
+const Delivery = lazy(() => import('./admin/Delivery'));
+const Publish = lazy(() => import('./admin/Publish'));
+
+const AdminSpinner = () => (
+  <div className="flex min-h-[50vh] items-center justify-center text-walnut-600">
+    <Loader2 className="h-7 w-7 animate-spin" />
+  </div>
+);
+const admin = (el) => <Suspense fallback={<AdminSpinner />}>{el}</Suspense>;
 
 function RouteError() {
   const error = useRouteError();
@@ -69,17 +77,17 @@ const router = createBrowserRouter([
       },
       {
         path: '/admin',
-        element: <AdminLayout />,
+        element: admin(<AdminLayout />),
         children: [
-          { index: true, element: <Dashboard /> },
-          { path: 'products', element: <AdminProducts /> },
-          { path: 'products/new', element: <AddProduct /> },
-          { path: 'products/:id/edit', element: <AddProduct key="edit" /> },
-          { path: 'categories', element: <AdminCategories /> },
-          { path: 'delivery', element: <Delivery /> },
-          { path: 'content', element: <WebsiteContent /> },
-          { path: 'settings', element: <Settings /> },
-          { path: 'publish', element: <Publish /> },
+          { index: true, element: admin(<Dashboard />) },
+          { path: 'products', element: admin(<AdminProducts />) },
+          { path: 'products/new', element: admin(<AddProduct />) },
+          { path: 'products/:id/edit', element: admin(<AddProduct key="edit" />) },
+          { path: 'categories', element: admin(<AdminCategories />) },
+          { path: 'delivery', element: admin(<Delivery />) },
+          { path: 'content', element: admin(<WebsiteContent />) },
+          { path: 'settings', element: admin(<Settings />) },
+          { path: 'publish', element: admin(<Publish />) },
         ],
       },
     ],
