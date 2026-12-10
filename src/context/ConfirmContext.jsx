@@ -42,7 +42,7 @@ export function ConfirmProvider({ children }) {
               )}
               <div>
                 <h3 className="font-display text-2xl font-semibold text-charcoal">{state.title}</h3>
-                {state.message && <p className="mt-2 text-sm leading-relaxed text-charcoal-muted">{state.message}</p>}
+                {state.message && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-charcoal-muted">{state.message}</p>}
               </div>
             </div>
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

@@ -194,6 +194,10 @@ export function CatalogueProvider({ children }) {
       toggleFeatured: (p) => mutate(() => productStore.updateProductFields(p.id, { featured: !p.featured })),
       togglePublished: (p) =>
         mutate(() => productStore.updateProductFields(p.id, { status: p.status === 'published' ? 'draft' : 'published' })),
+      showProducts: (ids) =>
+        mutate(async () => {
+          for (const id of ids) await productStore.updateProductFields(id, { status: 'published' });
+        }),
       moveProducts: (ids, categoryId) =>
         mutate(async () => {
           for (const id of ids) await productStore.updateProductFields(id, { categoryId });

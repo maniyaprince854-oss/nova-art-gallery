@@ -4,6 +4,8 @@ import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import { Input } from '../../components/ui/Form';
 import { useConfirm } from '../../context/ConfirmContext';
+import { useCatalogue } from '../../context/CatalogueContext';
+import { getProducts } from '../../storage/productStorage';
 import { savePublishConfig, verifyToken, tokenProblem, loadPublishConfig } from '../../storage/livePublish';
 
 const NEW_TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new';
@@ -133,6 +135,7 @@ export default function TokenDialog({ open, onClose, onConnected, reason, action
 export function usePublishWithToken(publish) {
   const [ask, setAsk] = useState(null); // { reason, resolve }
   const confirm = useConfirm();
+  const { showProducts } = useCatalogue();
 
   // Publish; if the website has a version this browser has never loaded, ask before replacing it.
   const publishSafely = async () => {
@@ -151,7 +154,22 @@ export function usePublishWithToken(publish) {
     }
   };
 
+  // Draft products are never shown to customers — make sure that is what the user wants.
+  const checkHidden = async () => {
+    const hidden = (await getProducts()).filter((p) => p.status !== 'published');
+    if (!hidden.length) return;
+    const names = hidden.slice(0, 8).map((p) => `• ${p.name}`).join('\n') + (hidden.length > 8 ? `\n…and ${hidden.length - 8} more` : '');
+    const show = await confirm({
+      title: `${hidden.length} product${hidden.length > 1 ? 's are' : ' is'} hidden from customers`,
+      message: `These are saved as Draft, so the website will NOT show them:\n${names}\n\nShow them on the website too?`,
+      confirmText: 'Yes, show them',
+      cancelText: 'No, keep hidden',
+    });
+    if (show) await showProducts(hidden.map((p) => p.id));
+  };
+
   const startPublish = async () => {
+    await checkHidden();
     const needToken = (reason) =>
       new Promise((resolve) => setAsk({ reason, resolve }));
     const problem = tokenProblem(loadPublishConfig().token);

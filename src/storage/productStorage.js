@@ -9,7 +9,7 @@ export const EMPTY_PRODUCT = {
   images: [], primaryImageId: '', woodType: '',
   dimensions: { length: '', width: '', height: '' },
   weight: '', finish: '', colours: [], price: null, moq: 1,
-  customisable: false, featured: false, status: 'draft',
+  customisable: false, featured: false, status: 'published', // new products show on the website by default
   priceTiers: [], delivery: EMPTY_DELIVERY, marketplaces: [],
 };
 

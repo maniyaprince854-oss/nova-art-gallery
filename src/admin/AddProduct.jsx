@@ -279,8 +279,8 @@ export default function AddProduct() {
             <div className="space-y-3">
               <Field label="Status" htmlFor="p-status">
                 <Select id="p-status" value={form.status} onChange={set('status')}>
-                  <option value="draft">Draft — hidden from website</option>
-                  <option value="published">Published — visible on website</option>
+                  <option value="published">Visible on website</option>
+                  <option value="draft">Hidden (draft) — customers can't see it</option>
                 </Select>
               </Field>
               <Toggle id="p-featured" label="Featured product" description="Show on the homepage featured section" checked={form.featured} onChange={(v) => update({ featured: v })} />
@@ -323,7 +323,7 @@ export default function AddProduct() {
           {dirty && <span className="mr-auto hidden text-xs font-medium text-amber-700 sm:block">Unsaved changes</span>}
           <Button variant="ghost" to="/admin/products">Cancel</Button>
           {form.status !== 'published' && (
-            <Button variant="outline" onClick={(e) => submit(e, 'published')} loading={saving}>Save & publish</Button>
+            <Button variant="outline" onClick={(e) => submit(e, 'published')} loading={saving}>Save & make visible</Button>
           )}
           <Button type="submit" icon={Save} loading={saving}>{isEdit ? 'Save changes' : 'Save product'}</Button>
         </div>
