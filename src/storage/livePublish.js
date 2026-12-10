@@ -129,13 +129,15 @@ export async function fetchLiveCatalogue() {
   } catch {
     /* fall through to the Pages copy */
   }
+  const base = `${BASE}${LIVE_DIR}/`;
+  let data;
   try {
-    const base = `${BASE}${LIVE_DIR}/`;
-    const data = await readCatalogue(`${base}catalogue.json?t=${Date.now()}`);
-    return data ? { ...data, assetBase: base } : null;
+    data = await readCatalogue(`${base}catalogue.json?t=${Date.now()}`);
   } catch {
-    return null; // not published yet, or offline
+    // No answer at all: offline or a very bad connection. Not the same as "nothing published".
+    throw Object.assign(new Error('Could not reach the website. Check your internet connection.'), { code: 'OFFLINE' });
   }
+  return data ? { ...data, assetBase: base } : null; // null = nothing published yet
 }
 
 /** Replace the browser's catalogue with the published one. */
@@ -167,7 +169,10 @@ export async function syncFromLive() {
   const live = await fetchLiveCatalogue();
   if (!live) return { state: 'none' };
   if (live.publishedAt === loadedLiveVersion()) return { state: 'current', live };
-  if (hasUnpublishedChanges()) return { state: 'kept-local', live };
+  // Unpublished edits are only worth keeping in a browser that can actually publish them (it has a
+  // working token). Any other browser — a customer, or a phone where the admin was only looked at —
+  // always shows the live website.
+  if (hasUnpublishedChanges() && hasValidToken()) return { state: 'kept-local', live };
   await applyLiveCatalogue(live);
   return { state: 'applied', live };
 }

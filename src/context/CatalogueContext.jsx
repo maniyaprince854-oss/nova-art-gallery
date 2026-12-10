@@ -31,16 +31,23 @@ function ensureSeeded() {
       const sync = () =>
         syncFromLive().catch((e) => {
           console.warn('Live catalogue sync skipped', e);
-          return { state: 'none' };
+          return { state: e?.code === 'OFFLINE' ? 'offline' : 'none' };
         });
-      // Returning visitor: show the copy already in this browser instantly, and check the website
-      // for a newer version in the background (the page refreshes itself if there is one).
+      // Returning visitor: give the website a moment to deliver the newest version so nobody sees an
+      // old copy first. On a slow connection, show this browser's copy and finish in the background
+      // (the page refreshes itself when the newer version arrives).
       if (isSeeded()) {
         await runDemoUpgrades();
-        return { state: 'background', pending: sync() };
+        const pending = sync();
+        const quick = await Promise.race([pending, new Promise((r) => setTimeout(() => r(null), 3000))]);
+        return quick || { state: 'background', pending };
       }
       // First visit: the published website catalogue wins over demo data.
       const live = await sync();
+      if (live.state === 'offline') {
+        // Never show sample products to a customer just because the connection was bad.
+        throw new Error('Could not load the products. Check your internet connection and try again.');
+      }
       if (live.state !== 'none') return live;
       if (!isSeeded()) {
         const [p, c] = await Promise.all([productStore.getProducts(), categoryStore.getCategories()]);
@@ -104,6 +111,45 @@ export function CatalogueProvider({ children }) {
   useEffect(() => {
     init();
   }, [init]);
+
+  // Mobile browsers bring old tabs back from memory without reloading them, so check the website
+  // again whenever the page becomes visible (at most every 30 seconds) or the internet comes back.
+  useEffect(() => {
+    let last = Date.now();
+    let busy = false;
+    const check = async (force = false) => {
+      if (busy || pub.current.running || document.visibilityState !== 'visible') return;
+      if (!force && Date.now() - last < 30000) return;
+      busy = true;
+      last = Date.now();
+      try {
+        const r = await syncFromLive();
+        if (r.state === 'applied') {
+          await reload();
+          setUnpublished(false);
+          channel.current?.postMessage('changed');
+        }
+        if (r.state !== 'current') setLiveState(r);
+      } catch (e) {
+        console.warn('Update check skipped', e);
+      } finally {
+        busy = false;
+      }
+    };
+    const onVisible = () => check();
+    const onShow = (e) => e.persisted && check(true);
+    const onOnline = () => check(true);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('pageshow', onShow);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('pageshow', onShow);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [reload]);
 
   // Keep multiple open tabs (e.g. admin + public site) in sync.
   useEffect(() => {
