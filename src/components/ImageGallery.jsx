@@ -6,8 +6,16 @@ import useImageUrl from '../hooks/useImageUrl';
 import { cx } from '../utils/helpers';
 
 function ZoomableMain({ id, alt, onOpen }) {
-  const { url } = useImageUrl(id);
+  const { url, fallback } = useImageUrl(id);
+  const small = useImageUrl(id, 'thumb'); // usually already loaded from the product card
+  const [src, setSrc] = useState(url);
+  const [sharp, setSharp] = useState(false);
   const [zoom, setZoom] = useState(null); // {x,y} in %
+
+  useEffect(() => {
+    setSrc(url);
+    setSharp(false);
+  }, [url]);
   const ref = useRef(null);
 
   const move = (e) => {
@@ -26,16 +34,26 @@ function ZoomableMain({ id, alt, onOpen }) {
       onMouseLeave={() => setZoom(null)}
       onClick={onOpen}
     >
-      {url ? (
-        <img
-          src={url}
-          alt={alt}
-          draggable={false}
-          className="h-full w-full object-cover transition-transform duration-200 ease-out"
-          style={zoom ? { transform: 'scale(2.2)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
-        />
+      {src ? (
+        <>
+          {/* Small copy shows instantly; the full-quality photo fades in over it once downloaded. */}
+          {small.url && small.url !== src && !sharp && (
+            <img src={small.url} alt="" aria-hidden="true" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
+          )}
+          <img
+            src={src}
+            alt={alt}
+            draggable={false}
+            fetchpriority="high"
+            decoding="async"
+            onLoad={() => setSharp(true)}
+            onError={() => fallback && src !== fallback && setSrc(fallback)}
+            className={cx('relative h-full w-full object-cover transition-[transform,opacity] duration-200 ease-out', sharp || !small.url ? 'opacity-100' : 'opacity-0')}
+            style={zoom ? { transform: 'scale(2.2)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
+          />
+        </>
       ) : (
-        <StoredImage id={id} alt={alt} className="h-full w-full" />
+        <StoredImage priority id={id} alt={alt} className="h-full w-full" />
       )}
       <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-offwhite/90 px-3 py-1.5 text-xs font-semibold text-walnut-800 shadow-soft backdrop-blur transition-opacity group-hover:opacity-0">
         <Maximize2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Hover to zoom · </span>Tap to expand
@@ -45,7 +63,8 @@ function ZoomableMain({ id, alt, onOpen }) {
 }
 
 function Lightbox({ images, index, setIndex, onClose, alt }) {
-  const { url } = useImageUrl(images[index]);
+  const { url, fallback } = useImageUrl(images[index]);
+  const [failedUrl, setFailedUrl] = useState(null);
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const drag = useRef(null);
@@ -108,7 +127,8 @@ function Lightbox({ images, index, setIndex, onClose, alt }) {
       >
         {url && (
           <img
-            src={url}
+            src={failedUrl === url && fallback ? fallback : url}
+            onError={() => setFailedUrl(url)}
             alt={alt}
             draggable={false}
             onClick={() => scale === 1 && zoomTo(2.5)}
@@ -127,7 +147,7 @@ function Lightbox({ images, index, setIndex, onClose, alt }) {
         <div className="flex justify-center gap-2 overflow-x-auto p-4">
           {images.map((id, i) => (
             <button key={id} onClick={() => setIndex(i)} className={cx('h-[60px] w-20 shrink-0 overflow-hidden rounded-lg ring-2 transition', i === index ? 'ring-beige' : 'opacity-50 ring-transparent hover:opacity-100')}>
-              <StoredImage id={id} alt="" className="h-full w-full" />
+              <StoredImage size="thumb" id={id} alt="" className="h-full w-full" />
             </button>
           ))}
         </div>
@@ -186,7 +206,7 @@ export default function ImageGallery({ images = [], primaryImageId, alt = '' }) 
                 i === index ? 'ring-walnut-600' : 'opacity-70 ring-transparent hover:opacity-100',
               )}
             >
-              <StoredImage id={id} alt="" className="h-full w-full" />
+              <StoredImage size="thumb" id={id} alt="" className="h-full w-full" />
             </button>
           ))}
         </div>

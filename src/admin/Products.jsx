@@ -175,7 +175,7 @@ export default function AdminProducts() {
                   <tr key={p.id} className="transition hover:bg-cream-50/60">
                     <td className="admin-td">
                       <Link to={`/admin/products/${p.id}/edit`} className="flex items-center gap-3">
-                        <StoredImage id={p.primaryImageId} alt="" className="h-12 w-12 shrink-0 rounded-lg" />
+                        <StoredImage size="thumb" id={p.primaryImageId} alt="" className="h-12 w-12 shrink-0 rounded-lg" />
                         <span className="max-w-[240px] truncate font-semibold text-charcoal hover:text-walnut-700">{p.name}</span>
                       </Link>
                     </td>
@@ -196,7 +196,7 @@ export default function AdminProducts() {
             {rows.map((p) => (
               <li key={p.id} className="rounded-2xl border border-walnut-100 bg-white p-4 shadow-soft">
                 <div className="flex gap-3">
-                  <StoredImage id={p.primaryImageId} alt="" className="h-20 w-20 shrink-0 rounded-xl" />
+                  <StoredImage size="thumb" id={p.primaryImageId} alt="" className="h-20 w-20 shrink-0 rounded-xl" />
                   <div className="min-w-0 flex-1">
                     <Link to={`/admin/products/${p.id}/edit`} className="line-clamp-2 font-semibold text-charcoal">{p.name}</Link>
                     <p className="mt-0.5 text-xs text-charcoal-muted"><span className="font-mono">{p.sku}</span> · {categoryById[p.categoryId]?.name || 'Missing category'}</p>

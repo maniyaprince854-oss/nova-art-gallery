@@ -66,7 +66,7 @@ function CategoryBar({ categories, counts }) {
                 on ? 'border-walnut-700 bg-walnut-700 text-cream-50' : 'border-walnut-200 bg-white text-charcoal-light hover:border-walnut-400',
               )}
             >
-              <StoredImage id={c.imageId} alt="" className="h-7 w-7 shrink-0 rounded-full" />
+              <StoredImage size="thumb" id={c.imageId} alt="" className="h-7 w-7 shrink-0 rounded-full" />
               <span className="whitespace-nowrap capitalize">{c.name}</span>
               <span className={cx('rounded-full px-1.5 text-[11px]', on ? 'bg-cream-50/20' : 'bg-cream-200 text-charcoal-muted')}>{counts[c.id] || 0}</span>
             </button>

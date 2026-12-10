@@ -5,7 +5,7 @@
 // straight from the browser. Every visitor's browser then loads the newest published catalogue
 // from `<site>/live/catalogue.json` on start-up.
 import { db, STORES, clearAllStores } from './database';
-import { clearImageCache, recordBlob } from './imageStorage';
+import { clearImageCache, recordBlob, makeThumbnail } from './imageStorage';
 import { loadSettings, saveSettings, DEFAULT_SETTINGS } from './settingsStorage';
 
 const BASE = import.meta.env.BASE_URL;
@@ -142,10 +142,23 @@ export async function fetchLiveCatalogue() {
 
 /** Replace the browser's catalogue with the published one. */
 export async function applyLiveCatalogue(live) {
-  const base = live.assetBase || `${BASE}${LIVE_DIR}/`;
+  // Photos load from the website itself (GitHub Pages — a fast, cached image network). A photo
+  // published moments ago may not be there yet, so the exact GitHub copy is kept as a fallback.
+  const pages = `${BASE}${LIVE_DIR}/`;
+  const exact = live.assetBase || pages;
+  const backup = (p) => (exact !== pages ? `${exact}${p}` : null);
   const images = (live.images || [])
     .filter((i) => i?.id && i.path)
-    .map((i) => ({ id: i.id, name: i.name || '', type: i.type || '', url: `${base}${i.path}`, createdAt: i.createdAt }));
+    .map((i) => ({
+      id: i.id,
+      name: i.name || '',
+      type: i.type || '',
+      url: `${pages}${i.path}`,
+      fallbackUrl: backup(i.path),
+      thumbUrl: i.thumb ? `${pages}${i.thumb}` : null,
+      thumbFallbackUrl: i.thumb ? backup(i.thumb) : null,
+      createdAt: i.createdAt,
+    }));
   clearImageCache();
   await clearAllStores();
   await db.putMany(STORES.categories, (live.categories || []).filter((c) => c?.id));
@@ -277,14 +290,44 @@ export async function publishToGitHub(config = loadPublishConfig(), onProgress =
     const file = `images/${img.id}.${EXT[type] || 'jpg'}`;
     const path = `${LIVE_DIR}/${file}`;
     keep.add(path);
-    published.push({ id: img.id, name: img.name || '', type, path: file, createdAt: img.createdAt });
-    if (existing.has(path)) continue; // image ids never change content, so it is already online
+    const entry = { id: img.id, name: img.name || '', type, path: file, createdAt: img.createdAt };
+    published.push(entry);
+    const small = /svg|gif/.test(type) ? null : [`images/thumbs/${img.id}.webp`, `images/thumbs/${img.id}.jpg`];
+    const haveSmall = small?.find((t) => existing.has(`${LIVE_DIR}/${t}`));
+    if (haveSmall) {
+      entry.thumb = haveSmall;
+      keep.add(`${LIVE_DIR}/${haveSmall}`);
+    }
+    const needFull = !existing.has(path); // image ids never change content, so it is already online
+    if (!needFull && (haveSmall || !small)) continue;
     const blob = await recordBlob(img);
-    if (!blob) throw new Error(`Photo "${img.name || img.id}" could not be read from this browser.`);
-    uploaded += 1;
-    onProgress(`Uploading photo ${uploaded}…`);
-    const created = await api('/git/blobs', { method: 'POST', body: { content: await blobToBase64(blob), encoding: 'base64' } });
-    entries.push({ path, mode: '100644', type: 'blob', sha: created.sha });
+    if (!blob) {
+      if (needFull) throw new Error(`Photo "${img.name || img.id}" could not be read from this browser.`);
+      continue; // full photo is online; the small copy can be made next time
+    }
+    if (needFull) {
+      uploaded += 1;
+      onProgress(`Uploading photo ${uploaded}…`);
+      const created = await api('/git/blobs', { method: 'POST', body: { content: await blobToBase64(blob), encoding: 'base64' } });
+      entries.push({ path, mode: '100644', type: 'blob', sha: created.sha });
+    }
+    // Small copy for product cards and lists — loads much faster on phones.
+    if (small && !haveSmall) {
+      try {
+        const thumb = await makeThumbnail(blob);
+        if (thumb) {
+          onProgress(`Making small photo copies…`);
+          const t = thumb.type === 'image/webp' ? small[0] : small[1];
+          const created = await api('/git/blobs', { method: 'POST', body: { content: await blobToBase64(thumb), encoding: 'base64' } });
+          entries.push({ path: `${LIVE_DIR}/${t}`, mode: '100644', type: 'blob', sha: created.sha });
+          entry.thumb = t;
+          keep.add(`${LIVE_DIR}/${t}`);
+        }
+      } catch (e) {
+        if (e?.code === 'TOKEN') throw e;
+        console.warn('Small copy skipped', e); // the full photo is still used
+      }
+    }
   }
   // Remove photos that are no longer used.
   for (const path of existing) {

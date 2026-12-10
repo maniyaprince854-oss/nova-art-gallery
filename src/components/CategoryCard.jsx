@@ -9,7 +9,7 @@ export default function CategoryCard({ category, count = 0, showDescription = fa
       to={`/category/${category.slug}`}
       className={cx('group relative block overflow-hidden rounded-2xl bg-walnut-800 shadow-soft', tall ? 'aspect-[3/4]' : 'aspect-[16/10]', className)}
     >
-      <StoredImage id={category.imageId} alt={category.name} className="absolute inset-0 h-full w-full" imgClassName="transition-transform duration-[900ms] ease-out group-hover:scale-110" />
+      <StoredImage size="thumb" id={category.imageId} alt={category.name} className="absolute inset-0 h-full w-full" imgClassName="transition-transform duration-[900ms] ease-out group-hover:scale-110" />
       <div className="absolute inset-0 bg-gradient-to-t from-walnut-900/90 via-walnut-900/30 to-transparent transition-opacity duration-500 group-hover:from-walnut-900/95" />
       <div className="absolute inset-x-0 bottom-0 p-6">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-beige-light">

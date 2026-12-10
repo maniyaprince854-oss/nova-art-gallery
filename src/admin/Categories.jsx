@@ -225,7 +225,7 @@ export default function AdminCategories() {
                   <button className="icon-btn h-7 w-7" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up"><ArrowUp className="h-4 w-4" /></button>
                   <button className="icon-btn h-7 w-7" disabled={i === categories.length - 1} onClick={() => move(i, 1)} aria-label="Move down"><ArrowDown className="h-4 w-4" /></button>
                 </div>
-                <StoredImage id={c.imageId} alt="" className="h-16 w-24 shrink-0 rounded-xl" />
+                <StoredImage size="thumb" id={c.imageId} alt="" className="h-16 w-24 shrink-0 rounded-xl" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold text-charcoal">{c.name}</h3>

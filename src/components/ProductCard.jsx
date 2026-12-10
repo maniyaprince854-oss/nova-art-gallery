@@ -66,7 +66,7 @@ export default function ProductCard({ product, view = 'grid', className }) {
     return (
       <article className={cx('group flex flex-col overflow-hidden rounded-2xl border border-walnut-100 bg-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift sm:flex-row', className)}>
         <Link to={href} className="relative block aspect-[4/3] shrink-0 overflow-hidden sm:w-72 sm:self-center sm:rounded-xl sm:m-4">
-          <StoredImage id={product.primaryImageId} alt={product.name} className="h-full w-full" imgClassName="transition-transform duration-700 group-hover:scale-105" />
+          <StoredImage size="thumb" id={product.primaryImageId} alt={product.name} className="h-full w-full" imgClassName="transition-transform duration-700 group-hover:scale-105" />
         </Link>
         <div className="flex flex-1 flex-col p-6">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-walnut-500">
@@ -97,7 +97,7 @@ export default function ProductCard({ product, view = 'grid', className }) {
   return (
     <article className={cx('group flex h-full flex-col', className)}>
       <Link to={href} className="relative block aspect-[4/3] overflow-hidden rounded-xl bg-cream-200 sm:rounded-2xl">
-        <StoredImage id={product.primaryImageId} alt={product.name} className="h-full w-full" imgClassName="transition-transform duration-700 ease-out group-hover:scale-[1.06]" />
+        <StoredImage size="thumb" id={product.primaryImageId} alt={product.name} className="h-full w-full" imgClassName="transition-transform duration-700 ease-out group-hover:scale-[1.06]" />
         <div className="absolute inset-0 bg-gradient-to-t from-walnut-900/40 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
         {product.featured && (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-offwhite/90 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-walnut-700 backdrop-blur">

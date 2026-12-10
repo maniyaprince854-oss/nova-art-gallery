@@ -147,7 +147,7 @@ export default function ImageManager({ images, primaryImageId, onChange, onUploa
                   dragIndex === i && 'opacity-40',
                 )}
               >
-                <StoredImage id={id} alt={`Product image ${i + 1}`} className="aspect-[4/3] w-full" />
+                <StoredImage size="thumb" id={id} alt={`Product image ${i + 1}`} className="aspect-[4/3] w-full" />
                 <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-charcoal-light">
                   <GripVertical className="h-3 w-3 cursor-grab" /> {i + 1}
                 </span>

@@ -33,7 +33,7 @@ function FeaturedPicker() {
       <ul className="max-h-[420px] divide-y divide-walnut-100 overflow-y-auto rounded-xl border border-walnut-100">
         {list.map((p) => (
           <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
-            <StoredImage id={p.primaryImageId} alt="" className="h-10 w-10 shrink-0 rounded-lg" />
+            <StoredImage size="thumb" id={p.primaryImageId} alt="" className="h-10 w-10 shrink-0 rounded-lg" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{p.name}</p>
               <p className="truncate text-xs text-charcoal-muted">{p.sku} · {categoryById[p.categoryId]?.name}{p.status !== 'published' && ' · Draft'}</p>

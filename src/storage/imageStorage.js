@@ -4,7 +4,8 @@ import { uid } from '../utils/helpers';
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
 export const MAX_UPLOAD_MB = 15;
 
-const urlCache = new Map(); // id -> objectURL
+const urlCache = new Map(); // id -> objectURL (or website URL)
+const srcCache = new Map(); // `${id}|${size}` -> { src, fallback }
 
 export function validateImageFile(file) {
   if (!ACCEPTED_TYPES.includes(file.type)) {
@@ -81,6 +82,31 @@ export async function getImageUrl(id) {
   return url;
 }
 
+/**
+ * Where to load an image from. size 'thumb' = small copy for cards and lists (if one exists).
+ * Returns { src, fallback } — fallback is tried when src fails (e.g. a photo published seconds
+ * ago that the website's fast servers have not picked up yet).
+ */
+export async function getImageSources(id, size = 'full') {
+  if (!id) return null;
+  const key = `${id}|${size}`;
+  if (srcCache.has(key)) return srcCache.get(key);
+  const rec = await db.get(STORES.images, id);
+  if (!rec) return null;
+  let out;
+  if (rec.blob) {
+    out = { src: await getImageUrl(id), fallback: null };
+  } else {
+    const useThumb = size === 'thumb' && rec.thumbUrl;
+    const src = useThumb ? rec.thumbUrl : rec.url;
+    if (!src) return null;
+    const fallback = (useThumb ? rec.thumbFallbackUrl : rec.fallbackUrl) || (useThumb ? rec.url : null);
+    out = { src, fallback: fallback && fallback !== src ? fallback : null };
+  }
+  srcCache.set(key, out);
+  return out;
+}
+
 export async function getImageBlob(id) {
   const rec = id ? await db.get(STORES.images, id) : null;
   return recordBlob(rec);
@@ -90,13 +116,33 @@ export async function getImageBlob(id) {
 export async function recordBlob(rec) {
   if (!rec) return null;
   if (rec.blob) return rec.blob;
-  if (!rec.url) return null;
-  try {
-    const res = await fetch(rec.url);
-    return res.ok ? await res.blob() : null;
-  } catch {
-    return null;
+  for (const url of [rec.url, rec.fallbackUrl].filter(Boolean)) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        const blob = await res.blob();
+        if (!blob.type.startsWith('text/')) return blob;
+      }
+    } catch {
+      /* try the next address */
+    }
   }
+  return null;
+}
+
+/** Small copy (max 640 px) of a photo for cards and lists. Returns null for SVG/GIF. */
+export async function makeThumbnail(blob, { maxSize = 640, quality = 0.78 } = {}) {
+  if (!blob || /svg|gif/.test(blob.type)) return null;
+  const bitmap = await createImageBitmap(blob);
+  const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  let out = await new Promise((res) => canvas.toBlob(res, 'image/webp', quality));
+  if (!out || out.type !== 'image/webp') out = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', quality));
+  return out;
 }
 
 export async function deleteImages(ids) {
@@ -106,6 +152,8 @@ export async function deleteImages(ids) {
     const u = urlCache.get(id);
     if (u?.startsWith('blob:')) URL.revokeObjectURL(u);
     urlCache.delete(id);
+    srcCache.delete(`${id}|full`);
+    srcCache.delete(`${id}|thumb`);
   });
   await db.deleteMany(STORES.images, list);
 }
@@ -119,6 +167,7 @@ export async function duplicateImage(id) {
 export function clearImageCache() {
   urlCache.forEach((u) => u.startsWith('blob:') && URL.revokeObjectURL(u));
   urlCache.clear();
+  srcCache.clear();
 }
 
 export const getAllImages = () => db.getAll(STORES.images);

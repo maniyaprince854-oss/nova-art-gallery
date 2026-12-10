@@ -68,7 +68,7 @@ export default function Dashboard() {
               {recent.map((p) => (
                 <li key={p.id}>
                   <Link to={`/admin/products/${p.id}/edit`} className="flex items-center gap-4 rounded-xl px-2 py-3 transition hover:bg-cream-50">
-                    <StoredImage id={p.primaryImageId} alt="" className="h-14 w-14 shrink-0 rounded-lg" />
+                    <StoredImage size="thumb" id={p.primaryImageId} alt="" className="h-14 w-14 shrink-0 rounded-lg" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-charcoal">{p.name}</p>
                       <p className="truncate text-xs text-charcoal-muted"><span className="font-mono">{p.sku}</span> · {categoryById[p.categoryId]?.name || 'Uncategorised'}</p>

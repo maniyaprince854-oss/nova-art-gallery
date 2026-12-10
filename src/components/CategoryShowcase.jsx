@@ -33,6 +33,7 @@ export default function CategoryShowcase({ category, products, index, wide = fal
       {/* Cover */}
       <Link to={href} className={cx('relative block aspect-[16/10] overflow-hidden bg-walnut-800', wide && 'lg:aspect-auto lg:min-h-[380px]')}>
         <StoredImage
+          size="thumb"
           id={category.imageId}
           alt={category.name}
           className="absolute inset-0 h-full w-full"
@@ -63,7 +64,7 @@ export default function CategoryShowcase({ category, products, index, wide = fal
                 <li key={p.id}>
                   <Link to={isMoreTile ? href : `/products/${p.id}`} className="group/item block" title={p.name}>
                     <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-cream-200 sm:rounded-2xl">
-                      <StoredImage id={p.primaryImageId} alt={p.name} className="h-full w-full" imgClassName="transition-transform duration-500 group-hover/item:scale-110" />
+                      <StoredImage size="thumb" id={p.primaryImageId} alt={p.name} className="h-full w-full" imgClassName="transition-transform duration-500 group-hover/item:scale-110" />
                       {isMoreTile && (
                         <div className="absolute inset-0 flex flex-col items-center justify-center bg-walnut-900/70 text-cream-50 transition group-hover/item:bg-walnut-900/80">
                           <span className="font-display text-2xl font-semibold sm:text-3xl">+{extra + 1}</span>
@@ -118,7 +119,7 @@ export function CategoryChip({ category, active, to, label, imageId }) {
       aria-current={active ? 'page' : undefined}
     >
       {imageId !== undefined ? (
-        <StoredImage id={imageId} alt="" className="h-8 w-8 shrink-0 rounded-full" />
+        <StoredImage size="thumb" id={imageId} alt="" className="h-8 w-8 shrink-0 rounded-full" />
       ) : (
         <span className={cx('flex h-8 w-8 items-center justify-center rounded-full', active ? 'bg-cream-50/15' : 'bg-cream-200')}>
           <ArrowUpRight className="h-4 w-4" />
