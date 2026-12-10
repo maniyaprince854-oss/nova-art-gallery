@@ -3,6 +3,7 @@ import { KeyRound, ClipboardPaste, ExternalLink, Loader2, Eye, EyeOff } from 'lu
 import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import { Input } from '../../components/ui/Form';
+import { useConfirm } from '../../context/ConfirmContext';
 import { savePublishConfig, verifyToken, tokenProblem, loadPublishConfig } from '../../storage/livePublish';
 
 const NEW_TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new';
@@ -131,6 +132,24 @@ export default function TokenDialog({ open, onClose, onConnected, reason, action
  */
 export function usePublishWithToken(publish) {
   const [ask, setAsk] = useState(null); // { reason, resolve }
+  const confirm = useConfirm();
+
+  // Publish; if the website has a version this browser has never loaded, ask before replacing it.
+  const publishSafely = async () => {
+    try {
+      return await publish();
+    } catch (e) {
+      if (e.code !== 'NEWER') throw e;
+      const ok = await confirm({
+        title: 'A newer version is on the website',
+        message: `${e.message} Publishing from here would REPLACE it with the copy in this browser. Usually you should cancel, then press "Load live version" on the Publish page to get the latest first.`,
+        confirmText: 'Replace it anyway',
+        danger: true,
+      });
+      if (!ok) return null;
+      return publish({ force: true });
+    }
+  };
 
   const startPublish = async () => {
     const needToken = (reason) =>
@@ -142,12 +161,12 @@ export function usePublishWithToken(publish) {
       if (!connected) return null;
     }
     try {
-      return await publish();
+      return await publishSafely();
     } catch (e) {
       if (e.code !== 'TOKEN') throw e;
       const connected = await needToken(e.message);
       if (!connected) return null;
-      return publish();
+      return publishSafely();
     }
   };
 

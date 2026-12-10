@@ -118,7 +118,7 @@ export function CatalogueProvider({ children }) {
   }, [reload]);
 
   /** Publish now (or right after the publish that is already running). Resolves with the result. */
-  const runPublish = useCallback(async () => {
+  const runPublish = useCallback(async (opts = {}) => {
     const p = pub.current;
     clearTimeout(p.timer);
     if (p.running) {
@@ -132,9 +132,10 @@ export function CatalogueProvider({ children }) {
         const editsAtStart = p.edits;
         setPublishStatus({ state: 'publishing', message: 'Publishing…' });
         try {
-          result = await publishToGitHub(undefined, (message) => setPublishStatus({ state: 'publishing', message }));
+          result = await publishToGitHub(undefined, (message) => setPublishStatus({ state: 'publishing', message }), opts);
         } catch (e) {
           setPublishStatus({ state: e.code === 'TOKEN' ? 'needs-token' : 'error', error: e.message || 'Publishing failed' });
+          if (e.code === 'NEWER') setLiveState({ state: 'kept-local' });
           setUnpublished(true);
           markUnpublished();
           throw e;
@@ -225,7 +226,7 @@ export function CatalogueProvider({ children }) {
         }),
       exportBackup: () => exportBackup(),
       importBackup: (file) => mutate(() => importBackup(file)),
-      publish: () => runPublish(),
+      publish: (opts) => runPublish(opts),
       /** Throw away this browser's copy and load what is on the live website. */
       loadLiveVersion: async () => {
         const live = await fetchLiveCatalogue();

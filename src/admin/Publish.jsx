@@ -32,16 +32,8 @@ export default function Publish() {
   const set = (k) => (e) => setConfig((c) => ({ ...c, [k]: e.target.value.trim() }));
   const newerOnline = liveState?.state === 'kept-local';
 
+  // The publish itself checks GitHub for a newer online version and asks before replacing it.
   const doPublish = async () => {
-    if (newerOnline) {
-      const ok = await confirm({
-        title: 'Replace the newer online version?',
-        message: 'The live website was updated from another device after this browser last loaded it. Publishing now will replace those changes with what is in this browser.',
-        confirmText: 'Publish anyway',
-        danger: true,
-      });
-      if (!ok) return;
-    }
     setBusy('publish');
     try {
       const r = await startPublish();

@@ -196,7 +196,7 @@ function githubError(status, message) {
  * Commit the current catalogue to GitHub in a single commit.
  * onProgress receives short status strings.
  */
-export async function publishToGitHub(config = loadPublishConfig(), onProgress = () => {}) {
+export async function publishToGitHub(config = loadPublishConfig(), onProgress = () => {}, { force = false } = {}) {
   const { owner, repo, branch, token } = config;
   const problem = tokenProblem(token);
   if (problem) throw tokenError(problem);
@@ -230,6 +230,27 @@ export async function publishToGitHub(config = loadPublishConfig(), onProgress =
   const tree = await api(`/git/trees/${parent.tree.sha}?recursive=1`);
   const prefix = `${LIVE_DIR}/images/`;
   const existing = new Set(tree.tree.filter((t) => t.type === 'blob' && t.path.startsWith(prefix)).map((t) => t.path));
+
+  // Safety: never silently overwrite a version this browser has not seen (published from another
+  // phone, computer or browser). The caller must ask the user and retry with { force: true }.
+  const liveEntry = tree.tree.find((t) => t.path === `${LIVE_DIR}/catalogue.json`);
+  if (liveEntry && !force) {
+    let online = null;
+    try {
+      const blob = await api(`/git/blobs/${liveEntry.sha}`);
+      const bytes = Uint8Array.from(atob(blob.content.replace(/\n/g, '')), (c) => c.charCodeAt(0));
+      online = JSON.parse(new TextDecoder().decode(bytes));
+    } catch {
+      online = null;
+    }
+    if (online?.publishedAt && online.publishedAt !== loadedLiveVersion()) {
+      const n = Array.isArray(online.products) ? online.products.length : '?';
+      throw Object.assign(
+        new Error(`The live website has a newer version (${n} products, published ${new Date(online.publishedAt).toLocaleString()}) that this browser has not loaded.`),
+        { code: 'NEWER', online: { products: n, publishedAt: online.publishedAt } },
+      );
+    }
+  }
 
   onProgress('Collecting products and photos…');
   const [products, categories, allImages] = await Promise.all([
