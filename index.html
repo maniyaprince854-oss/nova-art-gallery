@@ -5,12 +5,45 @@
     <link rel="icon" id="app-favicon" href="/nova-art-gallery/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Premium handcrafted wooden products, direct from the manufacturer." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Martel:wght@400;600;700;800&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <meta name="theme-color" content="#4a2f1f" />
+    <!-- Main text fonts start downloading straight away (served from this website). -->
+    <link rel="preload" href="/nova-art-gallery/assets/mukta-400-latin-DXND9OdD.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/nova-art-gallery/assets/martel-700-latin-C_R4wONz.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preconnect" href="https://api.github.com" crossorigin />
+    <script>
+      // Start downloading the product list (and the first product photos) at the same time as the
+      // app code, instead of waiting for the app to start. The app picks this up in livePublish.js.
+      (function () {
+        var base = '/nova-art-gallery/';
+        if (!window.fetch || location.pathname.indexOf(base + 'admin') === 0) return;
+        window.__earlyCatalogue = fetch(base + 'live/catalogue.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            try {
+              // Warm up the photos most likely to be on the first screen.
+              var cats = (d.categories || []).filter(function (c) { return c.status === 'active'; })
+                .sort(function (a, b) { return (a.displayOrder || 0) - (b.displayOrder || 0); });
+              var thumbs = {};
+              (d.images || []).forEach(function (i) { thumbs[i.id] = i.thumb || i.path; });
+              var picked = [];
+              cats.forEach(function (c) {
+                if (picked.length >= 6) return;
+                (d.products || [])
+                  .filter(function (p) { return p.categoryId === c.id && p.status === 'published'; })
+                  .sort(function (a, b) { return String(a.sku).localeCompare(String(b.sku), undefined, { numeric: true }); })
+                  .slice(0, 6 - picked.length)
+                  .forEach(function (p) { if (thumbs[p.primaryImageId]) picked.push(thumbs[p.primaryImageId]); });
+              });
+              picked.forEach(function (path) { var im = new Image(); im.fetchPriority = 'high'; im.src = base + 'live/' + path; });
+            } catch (e) {}
+            return d;
+          })
+          .catch(function () { return undefined; });
+      })();
+    </script>
     <title>Nova Art Gallery — Handcrafted Wooden Products</title>
-    <script type="module" crossorigin src="/nova-art-gallery/assets/index-Clf5baoD.js"></script>
-    <link rel="stylesheet" crossorigin href="/nova-art-gallery/assets/index-B0KNJWLd.css">
+    <script type="module" crossorigin src="/nova-art-gallery/assets/index-BDNmcN_2.js"></script>
+    <link rel="stylesheet" crossorigin href="/nova-art-gallery/assets/index-D295CQRh.css">
   </head>
   <body>
     <div id="root"></div>
